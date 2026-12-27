@@ -4,15 +4,19 @@ export const STATUS: Record<Status, string> = {
   salu: 'Till salu',
   snart: 'Snart till salu',
   ny: 'Nyproduktion',
+  sald: 'Såld',
 }
+
+/** Sålda hem har kvar sin sida men finns inte i listorna. */
+export const tillSalu = (h: Pick<HemKort, 'status'>) => h.status !== 'sald'
 
 /** Heltal med hårda mellanslag. Egen funktion så att server och webbläsare alltid skriver likadant. */
 export const heltal = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
 export const decimal = (n: number | string) => String(n).replace('.', ',')
 export const kr = (n: number) => `${heltal(n)}\u00a0kr`
 
-export const pris = (h: Pick<HemKort, 'pris' | 'franPris'>) =>
-  h.pris ? (h.franPris ? 'Från ' : '') + kr(h.pris) : 'Pris ej angivet'
+export const pris = (h: Pick<HemKort, 'pris' | 'franPris' | 'status'>) =>
+  !tillSalu(h) ? STATUS.sald : h.pris ? (h.franPris ? 'Från ' : '') + kr(h.pris) : 'Pris ej angivet'
 
 const lista = (delar: (string | null | undefined | false | 0)[]) => delar.filter(Boolean).join(', ')
 
@@ -32,7 +36,7 @@ export const storlekEllerForm = (h: HemKort) => storlek(h) || h.boendeform
 export const undertext = (h: HemKort) => lista([storlekEllerForm(h), h.omrade])
 export const kommalista = lista
 
-const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
+export const MANADER = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
 
 /** "2026-12-27" blir "27 december 2026". */
 export const datum = (iso: string) => {

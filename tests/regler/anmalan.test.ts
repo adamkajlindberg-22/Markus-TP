@@ -16,7 +16,7 @@ test('en ifylld anmälan städas och godkänns', () => {
   assert.deepEqual(lasAnmalan(BRA), {
     anmalan: {
       id: ID, typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva Test', epost: 'Eva@Example.test', telefon: null,
-      meddelande: 'När kan jag komma?',
+      meddelande: 'När kan jag komma?', visning: null,
     },
   })
 })
@@ -48,7 +48,7 @@ test('för långa texter och okända typer stoppas', () => {
 })
 
 const sparad = (d: Partial<SparadAnmalan> = {}): SparadAnmalan => ({
-  id: ID, typ: 'visning', hem: 'Stationsvägen 12', slug: 'stationsvagen-12', namn: 'Eva Test', epost: 'eva@example.test',
+  id: ID, typ: 'visning', hem: 'Stationsvägen 12', slug: 'stationsvagen-12', visning: null, namn: 'Eva Test', epost: 'eva@example.test',
   telefon: '070-123 45 67', meddelande: 'När kan jag komma?', skapad: new Date('2026-12-27T13:05:00Z'), ...d,
 })
 
@@ -70,4 +70,11 @@ test('mejlet utelämnar det som saknas', () => {
 
 test('radbrytningar i namnet kan inte lägga till något i ämnesraden', () => {
   assert.ok(!/[\r\n]/.test(brev(sparad({ namn: 'Eva\r\nBcc: alla@example.test' }), 'https://sidan.test').amne))
+})
+
+test('en vald visningstid följer med och står i mejlet', () => {
+  const last = lasAnmalan({ ...BRA, visning: ID })
+  assert.equal('anmalan' in last && last.anmalan.visning, ID)
+  assert.deepEqual(lasAnmalan({ ...BRA, visning: 'x' }), { fel: {} })
+  assert.match(brev(sparad({ visning: new Date('2027-01-14T16:00:00Z') }), 'https://sidan.test').text, /Vald visning: 14 januari kl\. 17\.00/)
 })

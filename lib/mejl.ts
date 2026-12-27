@@ -3,12 +3,14 @@ import type { Anmalningstyp } from './anmalan.ts'
 import { MEJL } from './kontakt.ts'
 import type { Profil } from './passar.ts'
 import type { Smak } from './smak.ts'
-import type { HemKort } from './typer.ts'
+import type { HemKort, Visning } from './typer.ts'
 
 export type Mejlsort = 'hem' | 'sell' | 'wish' | 'lista' | 'hej'
-export type Mejlunderlag = { hem?: HemKort; sparade?: HemKort[]; profil?: Profil | null; smak?: Smak | null }
+export type Mejlunderlag = { hem?: HemKort; visningar?: Visning[]; sparade?: HemKort[]; profil?: Profil | null; smak?: Smak | null }
 
-export const knappForHem = (h: HemKort) => (h.status === 'salu' ? 'Boka visning' : 'Anmäl intresse')
+const harVisning = (h: HemKort, visningar: Visning[]) => h.status === 'salu' || visningar.length > 0
+
+export const knappForHem = (h: HemKort, visningar: Visning[]) => (harVisning(h, visningar) ? 'Boka visning' : 'Anmäl intresse')
 
 const onskemal = (p: Profil, s?: Smak | null) =>
   [
@@ -20,19 +22,30 @@ const onskemal = (p: Profil, s?: Smak | null) =>
     s?.drag.length && `Hem jag gillat har ofta: ${s.drag.map((d) => d.namn).join(', ').toLowerCase()}`,
   ].filter(Boolean)
 
-export type Utkast = { rubrik: string; amne: string; text: string; typ: Anmalningstyp; hem: string | null }
+export type Utkast = {
+  rubrik: string
+  amne: string
+  text: string
+  typ: Anmalningstyp
+  hem: string | null
+  /** Tider att välja bland i formuläret. */
+  visningar?: Visning[]
+}
 
 /** Färdigt utkast som besökaren kan ändra innan det skickas. */
 export function mejl(sort: Mejlsort, u: Mejlunderlag): Utkast {
   const h = u.hem
   if (sort === 'hem' && h) {
-    const salu = h.status === 'salu'
+    const visningar = u.visningar ?? []
+    const salu = harVisning(h, visningar)
+    const fraga = visningar.length ? 'Jag vill gärna komma på visning.' : salu ? 'När kan jag komma på visning?' : 'Hör gärna av dig när det blir visning.'
     return {
-      rubrik: knappForHem(h),
+      rubrik: knappForHem(h, visningar),
       amne: `${salu ? 'Visning av' : 'Intresse för'} ${namn(h)}`,
-      text: `Hej Markus!\n\nJag är intresserad av ${namn(h)} (${undertext(h)}). ${salu ? 'När kan jag komma på visning?' : 'Hör gärna av dig när det blir visning.'}`,
+      text: `Hej Markus!\n\nJag är intresserad av ${namn(h)} (${undertext(h)}). ${fraga}`,
       typ: salu ? 'visning' : 'intresse',
       hem: h.slug,
+      visningar,
     }
   }
   if (sort === 'sell') {

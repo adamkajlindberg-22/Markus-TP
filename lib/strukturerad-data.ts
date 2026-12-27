@@ -1,5 +1,5 @@
 import { MAKLARRINGEN, MEJL, TELEFONLANK } from './kontakt.ts'
-import { namn } from './format.ts'
+import { namn, tillSalu } from './format.ts'
 import type { HemKort } from './typer.ts'
 
 const TYP: Record<string, string> = {
@@ -32,7 +32,7 @@ export function hemJsonLd(h: HemKort & { rubrik: string | null; bilder: string[]
       ...(h.rum && { numberOfRooms: h.rum }),
       ...(h.boarea && { floorSize: { '@type': 'QuantitativeValue', value: h.boarea, unitCode: 'MTK' } }),
     },
-    ...(h.pris && {
+    ...(h.pris && tillSalu(h) && {
       offers: {
         '@type': 'Offer',
         price: h.pris,

@@ -1,4 +1,5 @@
 import { arObjekt } from './minne.ts'
+import { tidskort } from './tid.ts'
 
 export const TYPER = {
   intresse: 'Intresseanmälan',
@@ -9,7 +10,7 @@ export const TYPER = {
 } as const
 
 export type Anmalningstyp = keyof typeof TYPER
-export type Falt = 'namn' | 'epost' | 'telefon' | 'meddelande' | 'samtycke'
+export type Falt = 'visning' | 'namn' | 'epost' | 'telefon' | 'meddelande' | 'samtycke'
 export type Falttext = Partial<Record<Falt, string>>
 
 export type Anmalan = {
@@ -22,6 +23,8 @@ export type Anmalan = {
   epost: string | null
   telefon: string | null
   meddelande: string
+  /** Visningstiden som besökaren valde. */
+  visning: string | null
 }
 
 export const MAX_MEDDELANDE = 8000
@@ -36,6 +39,8 @@ export function lasAnmalan(v: unknown): { anmalan: Anmalan } | { fel: Falttext }
   if (!arObjekt(v)) return { fel: {} }
   const text = (k: string) => (typeof v[k] === 'string' ? v[k].trim() : '')
   const hem = v.hem ?? null
+  const visning = text('visning') || null
+  if (visning && !UUID.test(visning)) return { fel: {} }
   if (!UUID.test(text('id')) || !Object.hasOwn(TYPER, text('typ')) || (hem !== null && typeof hem !== 'string')) return { fel: {} }
 
   const [namn, epost, telefon, meddelande] = [text('namn'), text('epost'), text('telefon'), text('meddelande')]
@@ -59,11 +64,17 @@ export function lasAnmalan(v: unknown): { anmalan: Anmalan } | { fel: Falttext }
       epost: epost || null,
       telefon: telefon || null,
       meddelande,
+      visning,
     },
   }
 }
 
-export type SparadAnmalan = Omit<Anmalan, 'hem'> & { hem: string | null; slug: string | null; skapad: Date }
+export type SparadAnmalan = Omit<Anmalan, 'hem' | 'visning'> & {
+  hem: string | null
+  slug: string | null
+  visning: Date | null
+  skapad: Date
+}
 
 const DAG = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'long', timeZone: 'Europe/Stockholm' })
 const TID = new Intl.DateTimeFormat('sv-SE', { timeStyle: 'short', timeZone: 'Europe/Stockholm' })
@@ -75,6 +86,7 @@ export function brev(a: SparadAnmalan, sajt: string): { amne: string; text: stri
     a.epost && `Mejl: ${a.epost}`,
     a.telefon && `Telefon: ${a.telefon}`,
     a.hem && `Hem: ${a.hem}`,
+    a.visning && `Vald visning: ${tidskort(a.visning.toISOString())}`,
     a.slug && `${sajt}/hem/${a.slug}`,
   ].filter(Boolean)
   return {

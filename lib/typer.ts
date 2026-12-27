@@ -1,5 +1,8 @@
 export type Status = 'salu' | 'snart' | 'ny' | 'sald'
 
+/** En visningstid. Start och slut är tidpunkter i UTC. */
+export type Visning = { id: string; start: string; slut: string; fullbokad: boolean }
+
 export type Bild = {
   fil: string
   typ: 'foto' | 'planritning'
@@ -51,6 +54,8 @@ export type Hem = HemKort & {
   bildnotis: string | null
   foton: Bild[]
   planritning: Bild | null
+  /** Tider som inte var slut när uppgifterna hämtades, tidigast först. */
+  visningar: Visning[]
   /** Datum då uppgifterna senast stämdes av mot källan, ÅÅÅÅ-MM-DD. */
   synkad: string
 }

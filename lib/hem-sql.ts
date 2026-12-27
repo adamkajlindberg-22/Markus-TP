@@ -20,14 +20,24 @@ async function somBesokare<T>(db: Koppling, sql: string): Promise<T[]> {
   }
 }
 
-const HEM_SQL = `
-  select l.slug, l.titel, l.tillagg, l.gatuadress, l.omrade, l.status, l.boendeform,
+export const iso = (kolumn: string) => `to_char(${kolumn} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+
+/** Uppgifterna som hemmets sida visar. Används också av mäklarens vy. */
+export const HEMKOLUMNER = `l.slug, l.titel, l.tillagg, l.gatuadress, l.omrade, l.status, l.boendeform,
     l.pris, l.fran_pris as "franPris", l.rum::float8 as rum, l.boarea::float8 as boarea,
     l.biarea::float8 as biarea, l.tomt, l.avgift, l.avgift_kommentar as "avgiftKommentar",
     l.drift, l.hyrkop, l.rubrik, l.beskrivning, l.hojdpunkter, l.medmaklare, l.annonslank,
     l.bildnotis, l.visa_kalkyl as "visaKalkyl", b.slug as hus, l.ordning, l.kallordning,
     to_char(l.senast_synkad at time zone 'Europe/Stockholm', 'YYYY-MM-DD') as synkad,
-    array(select egenskap from listing_features f where f.listing_id = l.id order by f.ordning) as egenskaper,
+    array(select egenskap from listing_features f where f.listing_id = l.id order by f.ordning) as egenskaper`
+
+const HEM_SQL = `
+  select ${HEMKOLUMNER},
+    coalesce((
+      select json_agg(json_build_object('id', v.id, 'start', ${iso('v.start')}, 'slut', ${iso('v.slut')},
+        'fullbokad', intern.fullbokad(v.id)) order by v.start)
+      from viewings v where v.listing_id = l.id and v.slut > now()
+    ), '[]') as visningar,
     coalesce((
       select json_agg(json_build_object('fil', i.fil, 'typ', i.typ, 'alt', i.alt_text, 'bredd', i.bredd, 'hojd', i.hojd)
         order by i.typ, i.ordning)

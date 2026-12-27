@@ -48,11 +48,11 @@ alter table public.leads
 create index on public.leads (viewing_id);
 comment on column public.leads.visning is 'Tiden besökaren valde. Den finns kvar även om visningen tas bort.';
 
--- Svarar bara ja eller nej. Hur många som har anmält sig syns inte för besökare.
+-- Svarar bara ja eller nej. Hur många som har anmält sig syns inte för besökare. Samma person räknas en gång.
 create function intern.fullbokad(visning uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce((
-    select v.platser <= (select count(*) from public.leads l where l.viewing_id = v.id)
+    select v.platser <= (select count(distinct coalesce(lower(l.epost), l.telefon)) from public.leads l where l.viewing_id = v.id)
     from public.viewings v where v.id = visning
   ), false)
 $$;

@@ -21,6 +21,9 @@ const URLNAMN = { st: 'status', q: 'sok', a: 'omrade', r: 'rum', m: 'yta', p: 'p
 const NYCKLAR = Object.keys(URLNAMN) as (keyof Filter)[]
 const HELTAL = /^[1-9]\d{0,8}$/
 
+/** Statusar att filtrera på. Sålda hem finns inte i listan. */
+export const STATUSVAL = Object.entries(STATUS).filter(([k]) => k !== 'sald')
+
 const uppfyller = (h: HemKort, f: Filter) =>
   (!f.st || h.status === f.st) &&
   (!f.a || h.omrade === f.a) &&
@@ -82,7 +85,7 @@ export const franUrl = (u: { get(namn: string): string | null }): Filter => {
   const tal = (k: keyof Filter) => (HELTAL.test(v(k)) ? v(k) : '')
   const sortering = Object.entries(SORTERING).find(([, x]) => x.url === v('s'))
   return {
-    st: v('st') in STATUS ? v('st') : '',
+    st: STATUSVAL.some(([k]) => k === v('st')) ? v('st') : '',
     q: v('q').slice(0, 80),
     a: v('a').slice(0, 80),
     r: tal('r'),

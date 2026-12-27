@@ -1,3 +1,4 @@
+import { tillSalu } from './format.ts'
 import type { HemKort } from './typer.ts'
 
 const VANLIG_YTA = 60
@@ -10,7 +11,7 @@ const likhet = (a: HemKort, b: HemKort) =>
 
 export const liknande = <T extends HemKort>(h: HemKort, alla: T[]): T[] =>
   alla
-    .filter((x) => x.slug !== h.slug)
+    .filter((x) => x.slug !== h.slug && tillSalu(x))
     .sort((a, b) => a.kallordning - b.kallordning)
     .map((hem) => ({ hem, poang: likhet(hem, h) }))
     .sort((a, b) => b.poang - a.poang)

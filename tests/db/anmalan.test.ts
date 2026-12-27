@@ -10,7 +10,7 @@ import { fyllMedHem, nyKoppling, tillfalligDatabas } from './stod.ts'
 let db: Client
 let stang: () => Promise<void>
 const ny = (d: Partial<Anmalan> = {}): Anmalan => ({
-  id: randomUUID(), typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva', epost: 'eva@example.test', telefon: null, meddelande: 'Hej', ...d,
+  id: randomUUID(), typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva', epost: 'eva@example.test', telefon: null, meddelande: 'Hej', visning: null, ...d,
 })
 const rader = async () => (await db.query('select * from leads order by skapad')).rows
 
@@ -19,7 +19,7 @@ before(async () => {
   await fyllMedHem(db)
 })
 after(() => stang?.())
-beforeEach(() => db.query('truncate leads, intern.forsok'))
+beforeEach(() => db.query('truncate leads, viewings, intern.forsok'))
 
 test('anmälan sparas med hemmet, samtycket och statusen Ny', async () => {
   const a = ny()
@@ -109,4 +109,47 @@ test('gränsen räknar per avsändare och sparar ingen adress i klartext', async
   assert.equal(await prova('192.0.2.2'), true)
   assert.equal(await innanforGransen(db, 'inloggning', '192.0.2.1', 2, '1 hour'), true)
   assert.ok(!/192/.test(JSON.stringify((await db.query('select nyckel from intern.forsok')).rows)))
+})
+
+const nyVisning = async (platser: number | null, om = '1 day', slug = 'stationsvagen-12') =>
+  (await db.query(
+    `insert into viewings (listing_id, start, slut, platser) select id, now() + $2::interval, now() + $2::interval + interval '30 minutes', $3
+     from listings where slug = $1 returning id`, [slug, om, platser])).rows[0].id as string
+
+test('den sista platsen på en visning går bara till en, även när två skickar samtidigt', async () => {
+  const visning = await nyVisning(1)
+  const andra = await nyKoppling(db)
+  try {
+    const svar = await Promise.all([sparaAnmalan(db, ny({ visning }), null), sparaAnmalan(andra, ny({ visning, epost: 'ali@example.test' }), null)])
+    assert.deepEqual(svar.sort(), ['full', 'sparad'])
+    assert.equal((await rader()).length, 1)
+  } finally {
+    await andra.end()
+  }
+})
+
+test('den som skickar om eller rättar sin anmälan behåller sin plats', async () => {
+  const a = ny({ visning: await nyVisning(1) })
+  assert.equal(await sparaAnmalan(db, a, null), 'sparad')
+  assert.equal(await sparaAnmalan(db, a, null), 'sparad')
+  assert.equal((await rader()).length, 1)
+  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), epost: 'EVA@example.test', telefon: '070-000 00 00' }, null), 'sparad')
+  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), epost: 'ali@example.test' }, null), 'full')
+})
+
+test('en visning som är slut, borttagen eller hör till ett annat hem går inte att välja', async () => {
+  for (const visning of [await nyVisning(null, '-2 hours'), randomUUID(), await nyVisning(null, '1 day', 'boulevarden-51')]) {
+    assert.equal(await sparaAnmalan(db, ny({ visning }), null), 'borta')
+  }
+  assert.equal((await rader()).length, 0)
+})
+
+test('den valda tiden följer med i mejlet och finns kvar om visningen tas bort', async () => {
+  const visning = await nyVisning(null)
+  const a = ny({ visning })
+  await sparaAnmalan(db, a, null)
+  await db.query('delete from viewings')
+  const skickat: SparadAnmalan[] = []
+  await mejlaAnmalan(db, a.id, async (x) => void skickat.push(x))
+  assert.ok(skickat[0]!.visning instanceof Date)
 })
