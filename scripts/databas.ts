@@ -84,16 +84,24 @@ const HEMFALT = [
   'medmaklare', 'annonslank', 'ordning', 'kallordning', 'visa_kalkyl', 'bildnotis',
 ] as const satisfies readonly (keyof HemIFil)[]
 
-/** Ett nytt hem publiceras direkt. Finns det redan uppdateras uppgifterna, men aldrig om det är publicerat. */
+/** Adressen till hemmets sida ändras aldrig, annars slutar delade länkar att fungera. */
+const ANDRAS = [...HEMFALT.filter((f) => f !== 'kall_id' && f !== 'slug'), 'building_id'] as const
+
+/**
+ * Ett nytt hem publiceras direkt. Finns det redan uppdateras uppgifterna, men aldrig om det är publicerat,
+ * aldrig det som mäklaren har ändrat själv och aldrig om databasens uppgifter är nyare än filens.
+ */
 const HEM_SQL = `
-  insert into public.listings (${HEMFALT.join(', ')}, building_id, senast_synkad, publicerad)
+  insert into public.listings as l (${HEMFALT.join(', ')}, building_id, senast_synkad, publicerad)
   values (${HEMFALT.map((_, i) => `$${i + 1}`).join(', ')},
     (select id from public.buildings where slug = $${HEMFALT.length + 1}),
     ($${HEMFALT.length + 2}::date + time '12:00') at time zone 'Europe/Stockholm',
     now())
   on conflict (kall_id) do update set
-    ${[...HEMFALT.slice(1), 'building_id', 'senast_synkad'].map((f) => `${f} = excluded.${f}`).join(', ')}
-  returning id`
+    ${ANDRAS.map((f) => `${f} = case when '${f}' = any (l.egna) then l.${f} else excluded.${f} end`).join(', ')},
+    senast_synkad = excluded.senast_synkad
+  where l.senast_synkad <= excluded.senast_synkad
+  returning id, egna`
 
 /**
  * Läser in datafilerna. Går att köra hur många gånger som helst: hemmen känns igen på Mäklarringens
@@ -112,23 +120,20 @@ export async function importera(db: Client, { hem, hus }: Datafiler) {
     for (const h of hem.hem) {
       if (h.hus && !hus.hus.some((b) => b.slug === h.hus)) throw new Error(`${h.slug} pekar på ett okänt hus: ${h.hus}`)
       const { rows } = await db.query(HEM_SQL, [...HEMFALT.map((f) => h[f]), h.hus, hem.kontrollerad])
-      const id: string = rows[0].id
+      if (!rows[0]) continue
+      const { id, egna } = rows[0] as { id: string; egna: string[] }
 
-      const raknare = { foto: 0, planritning: 0 }
-      for (const b of h.bilder) {
-        await db.query(
-          `insert into public.listing_images (listing_id, typ, ordning, fil, alt_text, bredd, hojd) values ($1, $2, $3, $4, $5, $6, $7)
-           on conflict (listing_id, typ, ordning) do update set fil = excluded.fil, alt_text = excluded.alt_text,
-             bredd = excluded.bredd, hojd = excluded.hojd`,
-          [id, b.typ, ++raknare[b.typ], b.fil, b.alt, b.bredd, b.hojd],
-        )
+      if (!egna.includes('bilder')) {
+        await db.query('delete from public.listing_images where listing_id = $1', [id])
+        const raknare = { foto: 0, planritning: 0 }
+        for (const b of h.bilder) {
+          await db.query(
+            'insert into public.listing_images (listing_id, typ, ordning, fil, alt_text, bredd, hojd) values ($1, $2, $3, $4, $5, $6, $7)',
+            [id, b.typ, ++raknare[b.typ], b.fil, b.alt, b.bredd, b.hojd],
+          )
+        }
       }
-      await db.query(
-        `delete from public.listing_images where listing_id = $1
-         and ordning > case typ when 'foto' then $2::int else $3::int end`,
-        [id, raknare.foto, raknare.planritning],
-      )
-
+      if (egna.includes('egenskaper')) continue
       for (const [i, egenskap] of h.egenskaper.entries()) {
         await db.query(
           `insert into public.listing_features (listing_id, egenskap, ordning) values ($1, $2, $3)

@@ -6,8 +6,8 @@ await medDatabas(async (db, url) => {
     process.exitCode = 1
     return
   }
-  if (!(await db.query("select to_regclass('auth.users') as finns")).rows[0].finns) {
-    console.error('Kör `npm run konto:lokal` först. Kontona bygger på inloggningstjänstens tabeller.')
+  if (!(await db.query("select to_regclass('auth.users') is not null and to_regclass('storage.objects') is not null as finns")).rows[0].finns) {
+    console.error('Kör `npm run konto:lokal` först. Konton och bilder bygger på de tjänsternas tabeller.')
     process.exitCode = 1
     return
   }

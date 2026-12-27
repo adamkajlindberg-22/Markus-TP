@@ -1,16 +1,18 @@
 /**
- * Startar Supabases inloggningstjänst och en testinkorg på den här datorn. Inga mejl lämnar datorn,
- * alla hamnar på http://127.0.0.1:54324. Programmen hämtas en gång till .lokal-konto/ och kontrolleras
- * mot kända kontrollsummor. Skriptet är för Linux. På andra datorer: `npx supabase start`.
+ * Startar Supabases inloggning och bildlagring och en testinkorg på den här datorn. Inga mejl lämnar
+ * datorn, alla hamnar på http://127.0.0.1:54324. Bilderna sparas i .lokal-konto/filer/. Programmen
+ * hämtas en gång till .lokal-konto/ och kontrolleras mot kända kontrollsummor. Skriptet är för Linux.
+ * På andra datorer: `npx supabase start`.
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { existsSync, openSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { medDatabas } from './databas.ts'
 
-const PORT = { supabase: 54321, inkorg: 54324, smtp: 54325, auth: 54326 }
+const PORT = { supabase: 54321, inkorg: 54324, smtp: 54325, auth: 54326, lagring: 54327, lagringAdmin: 54328 }
+const HEMLIGHET = 'bara-for-den-har-datorn-0123456789abcdef'
 const mapp = fileURLToPath(new URL('../.lokal-konto/', import.meta.url))
 const PROGRAM = {
   auth: {
@@ -21,6 +23,11 @@ const PROGRAM = {
     adress: 'https://github.com/axllent/mailpit/releases/download/v1.35.1/mailpit-linux-amd64.tar.gz',
     sha256: 'f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20',
   },
+  // Senaste versionen som går på Node 22. Den finns bara som källkod och byggs därför första gången.
+  lagring: {
+    adress: 'https://codeload.github.com/supabase/storage/tar.gz/refs/tags/v1.45.2',
+    sha256: '7c023ee52a1952188a41b31809c10cadbb02c7067c0bbb0d2358f00bd2ed9f18',
+  },
 }
 
 function kor(program: string, argument: string[], miljo?: Record<string, string>, cwd?: string) {
@@ -28,10 +35,10 @@ function kor(program: string, argument: string[], miljo?: Record<string, string>
   if (status !== 0) throw new Error(`${program} misslyckades: ${error?.message ?? stderr.slice(-2000)}`)
 }
 
-async function hamta(namn: keyof typeof PROGRAM) {
+async function hamta(namn: keyof typeof PROGRAM, klart = namn as string) {
   const { adress, sha256 } = PROGRAM[namn]
   const till = `${mapp}${namn}-${sha256.slice(0, 12)}`
-  if (existsSync(`${till}/${namn}`)) return till
+  if (existsSync(`${till}/${klart}`)) return till
   console.log(`Hämtar ${namn} ...`)
   await mkdir(till, { recursive: true })
   const arkiv = `${till}.tar.gz`
@@ -42,9 +49,28 @@ async function hamta(namn: keyof typeof PROGRAM) {
     await rm(arkiv)
     throw new Error(`${namn} har fel kontrollsumma (${summa}) och används inte.`)
   }
-  kor('tar', ['xzf', arkiv, '-C', till])
+  kor('tar', ['xzf', arkiv, '-C', till, ...(namn === 'lagring' ? ['--strip-components', '1'] : [])])
   await rm(arkiv)
   return till
+}
+
+async function hamtaLagring() {
+  const klart = 'dist/start/server.js'
+  const till = await hamta('lagring', klart)
+  if (existsSync(`${till}/${klart}`)) return till
+  console.log('Bygger bildlagringen. Det behövs bara första gången ...')
+  kor('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, till)
+  kor('npm', ['rebuild', 'fs-xattr', 'esbuild'], {}, till)
+  kor(process.execPath, ['build.js'], {}, till)
+  kor('npx', ['resolve-tspaths'], {}, till)
+  return till
+}
+
+/** En nyckel som bara gäller på den här datorn. */
+function nyckel(roll: string) {
+  const del = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  const text = `${del({ alg: 'HS256', typ: 'JWT' })}.${del({ role: roll, exp: Math.floor(Date.now() / 1000) + 365 * 24 * 3600 })}`
+  return `${text}.${createHmac('sha256', HEMLIGHET).update(text).digest('base64url')}`
 }
 
 async function starta(namn: string, program: string, argument: string[], miljo: Record<string, string> = {}, cwd = mapp) {
@@ -63,7 +89,7 @@ async function svarar(adress: string) {
 }
 
 async function stoppa() {
-  for (const namn of ['auth', 'mailpit', 'port']) {
+  for (const namn of ['auth', 'lagring', 'mailpit', 'port']) {
     const pid = await readFile(`${mapp}${namn}.pid`, 'utf8').catch(() => '')
     if (!pid) continue
     // Numret kan ha återanvänts av ett annat program, så bara våra egna stoppas.
@@ -80,7 +106,7 @@ async function stoppa() {
 
 if (process.argv[2] === 'stop') {
   await stoppa()
-  console.log('Inloggningen och testinkorgen är stoppade.')
+  console.log('Inloggningen, bildlagringen och testinkorgen är stoppade.')
 } else {
   if (process.platform !== 'linux' || process.arch !== 'x64') {
     console.error('Skriptet är för Linux (x64). Kör `npx supabase start` i stället, det kräver Docker.')
@@ -88,10 +114,12 @@ if (process.argv[2] === 'stop') {
   }
   await stoppa()
   await mkdir(mapp, { recursive: true })
-  const [auth, mailpit] = [await hamta('auth'), await hamta('mailpit')]
+  const [auth, mailpit, lagring] = [await hamta('auth'), await hamta('mailpit'), await hamtaLagring()]
   await medDatabas(async (db, url) => {
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw new Error('DATABASE_URL måste peka på den här datorn.')
+    await db.query(await readFile(new URL('../supabase/lokal/roller.sql', import.meta.url), 'utf8'))
     await db.query('create schema if not exists auth')
+    const databas = url.href
     url.search = '?search_path=auth&sslmode=disable'
     const mall = `http://127.0.0.1:${PORT.supabase}/mallar/inloggning.html`
     const amne = 'Logga in på Markus Lindhés sida'
@@ -103,7 +131,7 @@ if (process.argv[2] === 'stop') {
       API_EXTERNAL_URL: `http://127.0.0.1:${PORT.supabase}/auth/v1`,
       GOTRUE_API_HOST: '127.0.0.1',
       PORT: String(PORT.auth),
-      GOTRUE_JWT_SECRET: 'bara-for-den-har-datorn-0123456789abcdef',
+      GOTRUE_JWT_SECRET: HEMLIGHET,
       GOTRUE_JWT_EXP: '3600',
       GOTRUE_JWT_AUD: 'authenticated',
       GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated',
@@ -127,10 +155,41 @@ if (process.argv[2] === 'stop') {
       GOTRUE_RATE_LIMIT_TOKEN_REFRESH: '100000',
     }
     kor(`${auth}/auth`, ['migrate'], miljo, auth)
-    await starta('port', process.execPath, [fileURLToPath(new URL('lokal-port.ts', import.meta.url)), String(PORT.supabase), String(PORT.auth)])
+    await starta(
+      'port',
+      process.execPath,
+      [fileURLToPath(new URL('lokal-port.ts', import.meta.url)), String(PORT.supabase), String(PORT.auth), String(PORT.lagring)],
+      { TJANSTENYCKEL: nyckel('service_role') },
+    )
     await starta('mailpit', `${mailpit}/mailpit`, ['--listen', `127.0.0.1:${PORT.inkorg}`, '--smtp', `127.0.0.1:${PORT.smtp}`, '--disable-version-check'])
     await starta('auth', `${auth}/auth`, ['serve'], miljo, auth)
+    await mkdir(`${mapp}filer`, { recursive: true })
+    await starta('lagring', process.execPath, [`${lagring}/dist/start/server.js`], {
+      NODE_ENV: 'production',
+      SERVER_HOST: '127.0.0.1',
+      SERVER_PORT: String(PORT.lagring),
+      SERVER_ADMIN_PORT: String(PORT.lagringAdmin),
+      SERVER_REGION: 'lokal',
+      DATABASE_URL: databas,
+      DB_INSTALL_ROLES: 'false',
+      AUTH_JWT_SECRET: HEMLIGHET,
+      AUTH_JWT_ALGORITHM: 'HS256',
+      ANON_KEY: nyckel('anon'),
+      SERVICE_KEY: nyckel('service_role'),
+      TENANT_ID: 'lokal',
+      STORAGE_BACKEND: 'file',
+      STORAGE_FILE_BACKEND_PATH: `${mapp}filer`,
+      STORAGE_S3_BUCKET: 'lokal',
+      STORAGE_S3_REGION: 'lokal',
+      IMAGE_TRANSFORMATION_ENABLED: 'false',
+      PG_QUEUE_ENABLE: 'false',
+    }, lagring)
+    await svarar(`http://127.0.0.1:${PORT.supabase}/storage/v1/status`)
+    // Rättigheterna finns redan i Supabase. Vem som får göra vad avgörs av reglerna i migreringen.
+    await db.query(`grant usage on schema storage to anon, authenticated, service_role;
+      grant all on all tables in schema storage to anon, authenticated, service_role;
+      grant execute on all functions in schema storage to anon, authenticated, service_role`)
   })
   await Promise.all([svarar(`http://127.0.0.1:${PORT.supabase}/auth/v1/health`), svarar(`http://127.0.0.1:${PORT.inkorg}/api/v1/info`)])
-  console.log(`Inloggningen är igång. Alla mejl hamnar på http://127.0.0.1:${PORT.inkorg}`)
+  console.log(`Inloggningen och bildlagringen är igång. Alla mejl hamnar på http://127.0.0.1:${PORT.inkorg}`)
 }

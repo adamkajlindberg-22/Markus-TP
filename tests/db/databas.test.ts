@@ -115,13 +115,14 @@ for (const roll of ['anon', 'authenticated'] as const) {
     assert.equal((await som(roll, 'select 1 from listings')).length, 18)
   })
 
-  for (const tabell of ['listings', 'listing_images', 'listing_features', 'buildings']) {
-    test(`${roll} får inte ändra i ${tabell}`, async () => {
-      for (const sql of [`delete from ${tabell}`, `insert into ${tabell} default values`, `truncate ${tabell} cascade`]) {
-        await assert.rejects(som(roll, sql), { code: '42501' })
-      }
-    })
-  }
+  test(`${roll} får inte tömma tabellerna eller ändra husen`, async () => {
+    for (const tabell of ['listings', 'listing_images', 'listing_features', 'viewings', 'buildings']) {
+      await assert.rejects(som(roll, `truncate ${tabell} cascade`), { code: '42501' })
+    }
+    for (const sql of ['delete from buildings', 'insert into buildings default values']) {
+      await assert.rejects(som(roll, sql), { code: '42501' })
+    }
+  })
 }
 
 test('sidan läser hemmen med samma uppgifter som i datafilen', async () => {

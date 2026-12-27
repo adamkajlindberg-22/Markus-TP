@@ -1,4 +1,4 @@
-export type Status = 'salu' | 'snart' | 'ny'
+export type Status = 'salu' | 'snart' | 'ny' | 'sald'
 
 export type Bild = {
   fil: string
@@ -25,7 +25,8 @@ export type HemKort = {
   tomt: number | null
   avgift: number | null
   egenskaper: string[]
-  annonslank: string
+  /** Tom för hem som inte finns hos Mäklarringen. */
+  annonslank: string | null
   /** Första fotot, eller planritningen när hemmet saknar foton. */
   bild: Bild | null
   /** Huset på kartan över Täby Park. */

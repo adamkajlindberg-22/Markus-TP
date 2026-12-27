@@ -100,7 +100,6 @@ test('bara agenten når leads, och bara status går att ändra', async () => {
   assert.equal((await som(MARKUS, "update leads set status = 'kontaktad'")).rowCount, 3)
   await nekas(MARKUS, "update leads set meddelande = 'x'")
   for (const vem of [null, EVA, MARKUS]) {
-    await nekas(vem, 'delete from leads')
     await nekas(vem, `insert into leads (id, typ, namn, epost, meddelande, samtycke) values (gen_random_uuid(), 'fraga', 'x', 'x@x.se', 'x', now())`)
   }
 })

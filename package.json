@@ -17,6 +17,7 @@
     "db:importera": "node scripts/importera.ts",
     "konto:lokal": "node scripts/lokal-konto.ts start",
     "konto:stopp": "node scripts/lokal-konto.ts stop",
+    "maklare": "node scripts/maklare.ts",
     "anmalningar:skicka": "node scripts/skicka-anmalningar.ts",
     "test": "npm run test:regler && npm run test:db && npm run test:sida",
     "test:regler": "node --test \"tests/regler/*.test.ts\"",
