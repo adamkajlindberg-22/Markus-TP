@@ -1,6 +1,8 @@
 import { revalidateTag } from 'next/cache'
+import { after } from 'next/server'
 import { taBortFiler } from '@/lib/bildlager.ts'
 import { med } from '@/lib/databas.ts'
+import { hamtaHem } from '@/lib/hamta.ts'
 import { arUuid, lasJson, svara } from '@/lib/http.ts'
 import {
   foljKallan, laggTillHem, ordnaBilder, publicera, raderaAnmalan, raderaBild, raderaHem, sparaBild, sparaHem, sparaVisning,
@@ -36,6 +38,14 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
   async folj(vem, d, id) {
     const falt = [...FALT, 'bilder' as const].find((k) => k === d.falt)
     return falt ? klart(await med((db) => foljKallan(db, vem, id, falt))) : fel(RATTA)
+  },
+  /** Hämtningen tar en stund, så svaret går i väg direkt och sidan frågar sedan hur det gick. */
+  async hamta() {
+    after(async () => {
+      const svar = await hamtaHem()
+      if (typeof svar === 'object' && !('fel' in svar)) revalidateTag('hem', { expire: 0 })
+    })
+    return svara({})
   },
   /** Efter en uppladdning: bara att hämta sidans uppgifter på nytt. */
   uppdatera: async () => svara({}),
@@ -87,7 +97,7 @@ export async function POST(req: Request) {
     const vem = await kravMaklareApi()
     if (vem instanceof Response) return vem
     const gor = typeof data.gor === 'string' && Object.hasOwn(UPPDRAG, data.gor) ? data.gor : null
-    if (!gor || (gor !== 'nytt' && !arUuid(data.id))) return fel('Fel format.')
+    if (!gor || (gor !== 'nytt' && gor !== 'hamta' && !arUuid(data.id))) return fel('Fel format.')
     const svar = await UPPDRAG[gor]!(vem, data, String(data.id))
     // En anmälan kan höra till en visning med begränsat antal platser, så även den påverkar sidan.
     if (svar.ok) revalidateTag('hem', { expire: 0 })

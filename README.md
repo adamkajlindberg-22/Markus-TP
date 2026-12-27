@@ -81,7 +81,7 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   En flik i taget pratar med kontot. Ändras samma anteckning på två enheter gäller den som skickas sist.
 - **Anmälningar** sparas i `leads` innan de mejlas till `ANMALAN_TILL`. Går mejlet inte iväg får
   besökaren veta det. Servern försöker igen när den startar och sedan var femte minut
-  (`lib/omtag.ts`), och `npm run anmalningar:skicka` gör det för hand.
+  (`lib/bevaka.ts`), och `npm run anmalningar:skicka` gör det för hand.
 - **Skräppost.** Ett dolt fält stoppar robotar. Dessutom finns gränser per timme: tio anmälningar per
   avsändare, fem inloggningsmejl per adress och tio försök per kod.
 - **Rollen agent**, som får läsa anmälningar, sätts för hand i databasen och går inte att ändra från

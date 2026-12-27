@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Foto } from '@/components/Foto'
+import { Hamtning } from '@/components/admin/Hamtning'
 import { Saknade } from '@/components/admin/Saknade'
 import { med } from '@/lib/databas.ts'
 import { STATUS, kommalista, namn } from '@/lib/format.ts'
@@ -35,7 +36,7 @@ function Lista({ rubrik, hem }: { rubrik: string; hem: AdminRad[] }) {
 
 export default async function Adminsida() {
   const vem = await kravMaklare()
-  const { hem } = await med((db) => adminLista(db, vem))
+  const { hem, hamtning, senastLyckad } = await med((db) => adminLista(db, vem))
   return (
     <div className="pg adminsida">
       <h1>Dina hem</h1>
@@ -43,6 +44,7 @@ export default async function Adminsida() {
       <Link className="btn" href="/admin/hem/ny">
         Lägg till ett hem
       </Link>
+      <Hamtning hamtning={hamtning} senastLyckad={senastLyckad} />
       <Lista rubrik="Utkast" hem={hem.filter((h) => !h.syns)} />
       <Lista rubrik="Syns på sidan" hem={hem.filter((h) => h.syns && h.status !== 'sald')} />
       <Lista rubrik="Sålda" hem={hem.filter((h) => h.syns && h.status === 'sald')} />

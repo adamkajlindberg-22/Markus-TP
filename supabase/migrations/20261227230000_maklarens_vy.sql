@@ -15,9 +15,11 @@ alter table public.listings
   drop constraint listings_status_check,
   add constraint listings_status_check check (status in ('salu', 'snart', 'ny', 'sald')),
   add column egna text[] not null default '{}',
+  add column kalla jsonb,
   add column saknas_sedan timestamptz,
   add column saknas_besvarad timestamptz;
 comment on column public.listings.egna is 'Fält som mäklaren har ändrat själv. Hämtningen rör dem inte.';
+comment on column public.listings.kalla is 'Uppgifterna som de såg ut hos Mäklarringen vid senaste hämtningen. Bara det som har ändrats sedan dess skrivs.';
 comment on column public.listings.saknas_sedan is 'När hemmet slutade finnas hos Mäklarringen. Hemmet ligger kvar tills mäklaren bestämmer.';
 comment on column public.listings.saknas_besvarad is 'När mäklaren svarade på vad som ska hända med hemmet.';
 

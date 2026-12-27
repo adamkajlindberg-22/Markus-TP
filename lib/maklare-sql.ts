@@ -36,6 +36,27 @@ const KOLUMN: Record<Exclude<keyof Hemfalt, 'egenskaper'>, string> = {
   beskrivning: 'beskrivning', hojdpunkter: 'hojdpunkter', medmaklare: 'medmaklare', bildnotis: 'bildnotis',
 }
 const kolumn = (k: keyof Hemfalt) => (k === 'egenskaper' ? k : KOLUMN[k])
+/** Titeln avgör också gatuadressen, som visas i kartor och för Google. */
+export const kolumner = (k: keyof Hemfalt) => (k === 'titel' ? ['titel', 'gatuadress'] : [kolumn(k)])
+
+type Vanliga = Partial<Omit<Hemfalt, 'egenskaper'>>
+export const kolumnvarden = (falt: Vanliga): [string, unknown][] =>
+  (Object.keys(falt) as (keyof Vanliga)[]).flatMap((k): [string, unknown][] => [
+    [KOLUMN[k], falt[k]],
+    ...(k === 'titel' ? [['gatuadress', gatuadress(falt.titel!)] as [string, unknown]] : []),
+  ])
+
+/** Skriver uppgifter från Mäklarringen. Svarar om något blev annorlunda. Huset på kartan finns inte där. */
+export async function skrivFalt(db: Koppling, id: string, falt: Omit<Vanliga, 'hus'>): Promise<boolean> {
+  const par = kolumnvarden(falt)
+  if (!par.length) return false
+  const { rows } = await db.query(
+    `update listings set ${par.map(([k], i) => `${k} = $${i + 2}`).join(', ')}
+     where id = $1 and (${par.map(([k], i) => `${k} is distinct from $${i + 2}`).join(' or ')}) returning id`,
+    [id, ...par.map(([, v]) => v)],
+  )
+  return rows.length > 0
+}
 
 export const adminHem = (db: Koppling, vem: string, id: string): Promise<AdminHem | null> =>
   som(db, vem, async () => {
@@ -104,12 +125,13 @@ export const adminLista = (db: Koppling, vem: string): Promise<Adminlista> =>
          l.kall_id is not null as "franMaklarringen", ${BILDER} -> 0 as bild,
          (select count(*)::int from listing_images i where i.listing_id = l.id and i.alt_text = '') as "utanRum",
          (select count(*)::int from viewings v where v.listing_id = l.id and v.slut > now()) as visningar,
-         l.saknas_sedan is not null and l.saknas_besvarad is null as saknas
+         l.saknas_sedan is not null and l.saknas_besvarad is null and l.publicerad is not null and l.status <> 'sald' as saknas
        from listings l where (select intern.ar_agent()) order by l.ordning, l.kallordning`,
     )
     const ovrigt = await db.query(
       `select (select count(*)::int from leads where status = 'ny') as "nyaAnmalningar",
-         (select json_build_object('start', ${iso('start')}, 'klar', slut is not null, 'fel', fel, 'nya', nya, 'andrade', andrade, 'saknade', saknade)
+         (select json_build_object('start', ${iso('start')}, 'klar', slut is not null, 'fel',
+             case when slut is null and start < now() - interval '10 minutes' then 'Hämtningen avbröts.' else fel end, 'nya', nya, 'andrade', andrade, 'saknade', saknade)
            from hamtningar order by id desc limit 1) as hamtning,
          (select ${iso('max(slut)')} from hamtningar where slut is not null and fel is null) as "senastLyckad"
        where (select intern.ar_agent())`,
@@ -117,7 +139,7 @@ export const adminLista = (db: Koppling, vem: string): Promise<Adminlista> =>
     return { hem: hem.rows, nyaAnmalningar: 0, hamtning: null, senastLyckad: null, ...ovrigt.rows[0] }
   })
 
-const gatuadress = (titel: string) => (/\d/.test(titel) ? titel : null)
+export const gatuadress = (titel: string) => (/\d/.test(titel) ? titel : null)
 
 /** Ett nytt hem är ett utkast och hamnar först i listan när det publiceras. */
 export const laggTillHem = (db: Koppling, vem: string, h: Pick<Hemfalt, 'titel' | 'omrade' | 'boendeform' | 'status'>): Promise<string> =>
@@ -137,13 +159,11 @@ const blirEgna = (nr: number) => `egna = array(select distinct x from unnest(egn
 export const sparaHem = (db: Koppling, vem: string, id: string, falt: Partial<Hemfalt>): Promise<boolean> =>
   som(db, vem, async () => {
     const { egenskaper, ...ovriga } = falt
-    const nycklar = Object.keys(ovriga) as (keyof typeof KOLUMN)[]
-    const varden: unknown[] = [id, [...(Object.keys(falt) as (keyof Hemfalt)[]).map(kolumn), ...('titel' in falt ? ['gatuadress'] : [])]]
-    const satt = nycklar.map((k) => {
-      varden.push(ovriga[k])
-      return k === 'hus' ? `building_id = (select id from buildings where slug = $${varden.length})` : `${KOLUMN[k]} = $${varden.length}`
+    const varden: unknown[] = [id, (Object.keys(falt) as (keyof Hemfalt)[]).flatMap(kolumner)]
+    const satt = kolumnvarden(ovriga).map(([namn, varde]) => {
+      const plats = `$${varden.push(varde)}`
+      return `${namn} = ${namn === 'building_id' ? `(select id from buildings where slug = ${plats})` : plats}`
     })
-    if (falt.titel) satt.push(`gatuadress = $${varden.push(gatuadress(falt.titel))}`)
     const { rows } = await db.query(
       `update listings set ${[...satt, blirEgna(2)].join(', ')}, senast_synkad = case when kall_id is null then now() else senast_synkad end
        where id = $1 returning id`,
@@ -160,14 +180,16 @@ export const sparaHem = (db: Koppling, vem: string, id: string, falt: Partial<He
     return true
   })
 
-/** Låter nästa hämtning skriva fältet igen. */
+/** Lägger tillbaka uppgiften från Mäklarringen och låter hämtningen sköta fältet igen. */
 export const foljKallan = (db: Koppling, vem: string, id: string, falt: keyof Hemfalt | 'bilder'): Promise<boolean> =>
   som(db, vem, async () => {
-    const bort = falt === 'bilder' ? ['bilder'] : falt === 'titel' ? ['titel', 'gatuadress'] : [kolumn(falt)]
     const { rows } = await db.query(
-      `update listings set egna = array(select x from unnest(egna) x where x <> all ($2::text[])) where id = $1 and kall_id is not null returning id`,
-      [id, bort],
+      `update listings set egna = array(select x from unnest(egna) x where x <> all ($2::text[])) where id = $1 and kall_id is not null
+       returning kalla -> 'falt' as falt`,
+      [id, falt === 'bilder' ? ['bilder'] : kolumner(falt)],
     )
+    const hos = rows[0]?.falt as Partial<Hemfalt> | null | undefined
+    if (hos && falt !== 'bilder' && falt !== 'egenskaper' && Object.hasOwn(hos, falt)) await skrivFalt(db, id, { [falt]: hos[falt] })
     return rows.length > 0
   })
 

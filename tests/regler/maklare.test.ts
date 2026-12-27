@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { altText, andradeFalt, lasFalt, lasVisning, skapaSlug, tillFormular, TOMT_FORMULAR } from '../../lib/maklare.ts'
+import { altText, andradeFalt, lasFalt, lasVisning, skapaSlug, tillFormular } from '../../lib/maklare.ts'
 
 const falt = (v: Record<string, unknown>) => {
   const last = lasFalt(v)
@@ -47,8 +47,10 @@ test('okända fält och värden släpps inte igenom', () => {
 
 test('formuläret kan läsas tillbaka utan att något ändras', () => {
   const h = {
-    ...falt(TOMT_FORMULAR({ titel: 'Testgatan 1', omrade: 'Täby Park', boendeform: 'Villa' })),
-    pris: 4995000, rum: 2.5, beskrivning: ['Ett', 'Två'], hojdpunkter: ['A', 'B'], egenskaper: ['Balkong'], hyrkop: true,
+    titel: 'Testgatan 1', tillagg: null, omrade: 'Täby Park', boendeform: 'Villa', status: 'snart', hus: null, rum: 2.5, boarea: null,
+    biarea: null, tomt: null, pris: 4995000, franPris: false, avgift: null, avgiftKommentar: null, drift: null, hyrkop: true,
+    visaKalkyl: true, rubrik: null, beskrivning: ['Ett', 'Två'], hojdpunkter: ['A', 'B'], egenskaper: ['Balkong'], medmaklare: null,
+    bildnotis: null,
   }
   const f = tillFormular(h as never)
   assert.deepEqual([f.pris, f.rum, f.beskrivning], ['4 995 000', '2,5', 'Ett\n\nTvå'])

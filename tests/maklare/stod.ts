@@ -4,9 +4,9 @@ import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { Client } from 'pg'
 import sharp from 'sharp'
 import { gorTillAgent } from '../../lib/agent-sql.ts'
-import { expect, ga, loggaIn, nyAvsandare, nyEpost, redo, test as bas } from '../sida/stod.ts'
+import { expect, ga, loggaIn, mejlen, nyAvsandare, nyEpost, redo, test as bas } from '../sida/stod.ts'
 
-export { expect, ga, nyEpost, redo }
+export { expect, ga, mejlen, nyEpost, redo }
 
 type Kakor = Awaited<ReturnType<BrowserContext['storageState']>>
 

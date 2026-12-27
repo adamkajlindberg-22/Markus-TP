@@ -1,5 +1,5 @@
 import { STATUS, decimal, heltal } from './format.ts'
-import type { Hem, Status } from './typer.ts'
+import type { Hem } from './typer.ts'
 
 /** Uppgifterna om ett hem som mäklaren kan ändra. */
 export type Hemfalt = Pick<
@@ -80,6 +80,16 @@ function lasEtt(r: Regel, v: unknown): { varde: unknown } | { fel: string } {
   return typeof tal === 'number' ? { varde: tal } : tal
 }
 
+/** Prövar en färdig uppgift, till exempel från en hämtning, mot samma gränser som formuläret. */
+export function arRimligt(k: keyof Hemfalt, v: unknown): boolean {
+  const r: Regel = REGLER[k]
+  if (r.sort === 'ja') return typeof v === 'boolean'
+  if (r.sort === 'val') return typeof v === 'string' && Object.hasOwn(STATUS, v)
+  if (r.sort === 'tal') return typeof v === 'number' && v > 0 && v >= (r.minst ?? 0) && v <= r.hogst && (r.decimaler === true || Number.isInteger(v))
+  if (r.sort === 'text') return typeof v === 'string' && v.trim() !== '' && v.length <= r.hogst
+  return Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim() !== '') && v.join().length <= MAX_TEXT
+}
+
 /** Läser de fält som skickats med. Samma regler används i webbläsaren och på servern. */
 export function lasFalt(v: Record<string, unknown>): { falt: Partial<Hemfalt> } | { fel: Fel<keyof Hemfalt> } {
   const falt: Record<string, unknown> = {}
@@ -119,14 +129,6 @@ export const tillFormular = (h: Hemfalt): Formular => ({
   egenskaper: h.egenskaper,
   medmaklare: h.medmaklare ?? '',
   bildnotis: h.bildnotis ?? '',
-})
-
-export const TOMT_FORMULAR = (start: { titel: string; omrade: string; boendeform: string }): Formular => ({
-  ...tillFormular({
-    ...start, tillagg: null, status: 'snart' satisfies Status, hus: null, rum: null, boarea: null, biarea: null, tomt: null, pris: null,
-    franPris: false, avgift: null, avgiftKommentar: null, drift: null, hyrkop: false, visaKalkyl: true, rubrik: null, beskrivning: [],
-    hojdpunkter: [], egenskaper: [], medmaklare: null, bildnotis: null,
-  }),
 })
 
 /** Bara det som har ändrats skickas, så att två enheter inte skriver över varandras fält. */
