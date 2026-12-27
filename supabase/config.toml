@@ -12,7 +12,7 @@ enable_signup = true
 jwt_expiry = 3600
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = true
 max_frequency = "60s"
 otp_length = 6
