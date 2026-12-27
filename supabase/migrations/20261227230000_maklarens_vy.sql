@@ -38,11 +38,13 @@ create table public.viewings (
   start timestamptz not null,
   slut timestamptz not null,
   platser smallint check (platser > 0),
+  kall_id text,
   skapad timestamptz not null default now(),
   unique (listing_id, start),
   check (slut > start and slut <= start + interval '1 day')
 );
 comment on column public.viewings.platser is 'Tom: ingen gräns';
+comment on column public.viewings.kall_id is 'Visningens id hos Mäklarringen. Tomt när mäklaren själv har lagt till den eller ändrat tiden.';
 
 alter table public.leads
   add column viewing_id uuid references public.viewings (id) on delete set null,

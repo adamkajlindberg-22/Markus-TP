@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import type { Client } from 'pg'
 import { Hamtfel, type Kallhem } from '../../lib/hamtning.ts'
 import { arDagsAttHamta, korHamtning, type Kalla } from '../../lib/hamtning-sql.ts'
-import { adminHem, adminLista, foljKallan, publicera, sparaHem, svaraOmSaknat } from '../../lib/maklare-sql.ts'
+import { adminHem, adminLista, foljKallan, publicera, sparaHem, sparaVisning, svaraOmSaknat, taBortVisning } from '../../lib/maklare-sql.ts'
+import { svenskTid } from '../../lib/tid.ts'
 import { lasHem } from '../../lib/hem-sql.ts'
 import { fyllMedHem, nyKoppling, tillfalligDatabas } from './stod.ts'
 
@@ -33,12 +34,17 @@ const somNu = async (): Promise<Kallhem[]> =>
     kallId: r.kall_id,
     lank: r.annonslank,
     falt: { titel: r.titel, status: r.status, rubrik: 'Rubrik hos källan', ...(r.pris && { pris: r.pris }) },
-    bilder: [{ url: `https://bild.test/${r.kall_id}.jpg`, typ: 'foto' }],
+    bilder: [{ id: r.kall_id, url: `https://bild.test/${r.kall_id}.jpg`, typ: 'foto' }],
+    visningar: [],
   }))
 const NYTT: Kallhem = {
   kallId: 'objnytt', lank: 'https://www.maklarringen.se/maklare/nytt-objnytt',
   falt: { titel: 'Nygatan 1', omrade: 'Täby Park', boendeform: 'Bostadsrätt', status: 'snart', pris: 4_100_000, rum: 3, beskrivning: ['Ett.', 'Två.'] },
-  bilder: [{ url: 'https://bild.test/1.jpg', typ: 'foto' }, { url: 'https://bild.test/trasig.jpg', typ: 'foto' }, { url: 'https://bild.test/plan.jpg', typ: 'planritning' }],
+  bilder: [
+    { id: '1', url: 'https://bild.test/1.jpg', typ: 'foto' }, { id: 'trasig', url: 'https://bild.test/trasig.jpg', typ: 'foto' },
+    { id: 'plan', url: 'https://bild.test/plan.jpg', typ: 'planritning' },
+  ],
+  visningar: [],
 }
 const kor = (hem: Kallhem[] | (() => Promise<Kallhem[]>), mer: Partial<Kalla> = {}) =>
   korHamtning(med, {
@@ -58,6 +64,7 @@ const allt = async () =>
     (await db.query('select * from listings order by id')).rows,
     (await db.query('select * from listing_images order by id')).rows,
     (await db.query('select * from listing_features order by listing_id, egenskap')).rows,
+    (await db.query('select * from viewings order by id')).rows,
   ])
 const idFor = async (kall: string) => (await db.query('select id from listings where kall_id = $1', [kall])).rows[0].id as string
 
@@ -114,6 +121,44 @@ test('ett hem som saknas ligger kvar tills mäklaren svarar, och frågan försvi
   assert.deepEqual(await fraga(), [], 'mäklaren får inte samma fråga igen')
   await publicera(db, MARKUS, id, false)
   assert.equal((await lasHem(db)).length, 18)
+})
+
+test('visningar följer källan, men en visning som mäklaren har ändrat eller tagit bort rörs inte', async () => {
+  const hem = await somNu()
+  const h = hem[0]!
+  const id = await idFor(h.kallId)
+  const tider = async () => (await adminHem(db, MARKUS, id))!.visningar.map((v) => [svenskTid(v.start).dag, svenskTid(v.start).kl, svenskTid(v.slut).kl])
+  const v = (nr: string, dag: string, fran = '12:00', till = '13:00') => ({ id: nr, start: `${dag}T${fran}`, slut: `${dag}T${till}` })
+  await sparaVisning(db, MARKUS, id, { dag: '2099-01-05', fran: '12:00', till: '12:30', platser: 4 })
+  h.visningar = [v('a', '2099-01-01'), v('b', '2099-07-02'), v('c', '2099-01-03'), v('krock', '2099-01-05')]
+  assert.deepEqual(await kor(hem), { nya: 0, andrade: 1, saknade: 0 })
+  assert.deepEqual(await tider(), [['2099-01-01', '12:00', '13:00'], ['2099-01-03', '12:00', '13:00'], ['2099-01-05', '12:00', '12:30'], ['2099-07-02', '12:00', '13:00']])
+  assert.deepEqual(await kor(hem), { nya: 0, andrade: 0, saknade: 0 })
+
+  // Markus flyttar a och tar bort c. Källan flyttar a och b, och ställer sedan in b.
+  const nr = async (dag: string) => (await adminHem(db, MARKUS, id))!.visningar.find((x) => svenskTid(x.start).dag === dag)!.id
+  await sparaVisning(db, MARKUS, id, { dag: '2099-01-01', fran: '15:00', till: '16:00', platser: null }, await nr('2099-01-01'))
+  await taBortVisning(db, MARKUS, await nr('2099-01-03'))
+  h.visningar = [v('a', '2099-01-01', '18:00', '19:00'), v('b', '2099-07-02', '17:00', '18:00'), v('c', '2099-01-03')]
+  await kor(hem)
+  assert.deepEqual(await tider(), [['2099-01-01', '15:00', '16:00'], ['2099-01-05', '12:00', '12:30'], ['2099-07-02', '17:00', '18:00']])
+  h.visningar = []
+  assert.deepEqual(await kor(hem), { nya: 0, andrade: 1, saknade: 0 })
+  assert.deepEqual(await tider(), [['2099-01-01', '15:00', '16:00'], ['2099-01-05', '12:00', '12:30']])
+})
+
+test('ändrar mäklaren bara antalet platser fortsätter tiden att följa källan', async () => {
+  const hem = await somNu()
+  const h = hem[0]!
+  const id = await idFor(h.kallId)
+  h.visningar = [{ id: 'a', start: '2099-01-01T12:00', slut: '2099-01-01T13:00' }]
+  await kor(hem)
+  const forsta = (await adminHem(db, MARKUS, id))!.visningar[0]!
+  await sparaVisning(db, MARKUS, id, { dag: '2099-01-01', fran: '12:00', till: '13:00', platser: 6 }, forsta.id)
+  h.visningar = [{ id: 'a', start: '2099-01-02T12:00', slut: '2099-01-02T13:00' }]
+  await kor(hem)
+  const [efter] = (await adminHem(db, MARKUS, id))!.visningar
+  assert.deepEqual([efter!.id, efter!.platser, svenskTid(efter!.start).dag], [forsta.id, 6, '2099-01-02'])
 })
 
 test('en trasig, tom, halv eller avbruten hämtning ändrar ingenting, och mäklaren varnas en gång', async () => {

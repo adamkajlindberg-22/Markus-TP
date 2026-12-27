@@ -57,7 +57,9 @@ function lasTal(text: string, r: Tal): number | { fel: string } {
   return Math.round(n * 10) / 10
 }
 
-const stada = (s: string) => s.replace(/\s+/g, ' ').trim()
+export const stada = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+export const stycken = (s: string) => s.split(/\r?\n\s*\n/).map(stada).filter(Boolean)
 
 function lasEtt(r: Regel, v: unknown): { varde: unknown } | { fel: string } {
   if (r.sort === 'ja') return typeof v === 'boolean' ? { varde: v } : { fel: 'Välj ja eller nej.' }
@@ -68,7 +70,7 @@ function lasEtt(r: Regel, v: unknown): { varde: unknown } | { fel: string } {
   if (typeof v !== 'string') return { fel: 'Fyll i fältet igen.' }
   if (v.length > MAX_TEXT) return { fel: 'Texten är för lång.' }
   if (r.sort === 'val') return Object.hasOwn(STATUS, v) ? { varde: v } : { fel: 'Välj en status.' }
-  if (r.sort === 'stycken') return { varde: v.split(/\r?\n\s*\n/).map(stada).filter(Boolean) }
+  if (r.sort === 'stycken') return { varde: stycken(v) }
   if (r.sort === 'rader') return { varde: v.split('\n').map(stada).filter(Boolean) }
   const text = stada(v)
   if (r.sort === 'text') {

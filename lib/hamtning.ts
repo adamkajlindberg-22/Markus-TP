@@ -5,19 +5,27 @@ import type { Bild } from './typer.ts'
 export type Kallfalt = Partial<{ [K in Kallnyckel]: NonNullable<Hemfalt[K]> }>
 type Kallnyckel =
   | 'titel' | 'omrade' | 'boendeform' | 'status' | 'rum' | 'boarea' | 'biarea' | 'tomt' | 'pris' | 'franPris' | 'avgift' | 'drift'
-  | 'rubrik' | 'beskrivning'
-export type Kallbild = { url: string; typ: Bild['typ'] }
-export type Kallhem = { kallId: string; lank: string; falt: Kallfalt; bilder: Kallbild[] }
-/** Det som sparas om varje hem, så att nästa hämtning ser vad som är nytt. */
-export type Senast = { falt: Kallfalt; bilder: string[] }
+  | 'hyrkop' | 'rubrik' | 'beskrivning' | 'bildnotis'
+export type Kallbild = { id: string; url: string; typ: Bild['typ'] }
+/** Svensk tid, skriven som 2027-01-10T12:00. */
+export type Kallvisning = { id: string; start: string; slut: string }
+export type Kallhem = { kallId: string; lank: string; falt: Kallfalt; bilder: Kallbild[]; visningar: Kallvisning[] }
+/** Det som sparas om varje hem, så att nästa hämtning ser vad som är nytt. Bilder och visningar sparas som id. */
+export type Senast = { falt: Kallfalt; bilder: string[]; visningar?: string[] }
 
 /** Ett fel som mäklaren kan förstå. Texten visas i /admin och i mejlet. */
 export class Hamtfel extends Error {}
 
 /** Texterna på sidan är genomgångna. Den första hämtningen skriver inte över dem, bara senare ändringar hos källan. */
-const TEXTER: (keyof Kallfalt)[] = ['titel', 'omrade', 'boendeform', 'rubrik', 'beskrivning']
+const TEXTER: (keyof Kallfalt)[] = ['titel', 'omrade', 'boendeform', 'rubrik', 'beskrivning', 'bildnotis']
 /** Fler än så här många hem brukar inte försvinna på en gång. Då är det troligare att sidan inte lästes rätt. */
 const rimligtBorta = (antal: number) => Math.max(3, Math.floor(antal / 3))
+
+const klocka = (s: string) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s) && new Date(`${s}Z`).getTime()) || Number.NaN
+const rimligVisning = ({ start, slut }: Kallvisning) => {
+  const langd = klocka(slut) - klocka(start)
+  return langd > 0 && langd <= 24 * 60 * 60 * 1000 && new Date(klocka(start)).toISOString().startsWith(start)
+}
 
 /** Prövar hela hämtningen innan något ändras. Svarar med vad som är fel, eller null om allt ser rätt ut. */
 export function granska(hem: Kallhem[], kanda: string[]): string | null {
@@ -35,6 +43,7 @@ export function granska(hem: Kallhem[], kanda: string[]): string | null {
     for (const k of Object.keys(h.falt) as (keyof Kallfalt)[]) {
       if (!FALT.includes(k) || !arRimligt(k, h.falt[k])) return `Hemmet ${namn} hade en uppgift som inte stämmer: ${k}.`
     }
+    if (!h.visningar.every(rimligVisning)) return `Hemmet ${namn} hade en visning med en tid som inte stämmer.`
   }
   return null
 }
@@ -53,6 +62,6 @@ export function skillnad(h: Kallhem, senast: Senast | null, egna: string[], { sa
   }
   return {
     falt: Object.fromEntries(Object.entries(h.falt).filter(nytt)),
-    bilder: h.bilder.filter((b) => (senast ? !senast.bilder.includes(b.url) : saknarBilder)),
+    bilder: h.bilder.filter((b) => (senast ? !senast.bilder.includes(b.id) : saknarBilder)),
   }
 }

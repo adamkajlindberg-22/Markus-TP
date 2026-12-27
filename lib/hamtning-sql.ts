@@ -1,7 +1,7 @@
 import type { Koppling } from './hem-sql.ts'
-import { Hamtfel, granska, skillnad, type Kallbild, type Kallhem, type Senast } from './hamtning.ts'
+import { Hamtfel, granska, skillnad, type Kallbild, type Kallhem, type Kallvisning, type Senast } from './hamtning.ts'
 import { FALT, PLANRITNING, altText, skapaSlug, type Hemfalt } from './maklare.ts'
-import { kolumner, skrivFalt } from './maklare-sql.ts'
+import { kolumner, lokalTid, skrivFalt } from './maklare-sql.ts'
 
 type Sparad = { fil: string; bredd: number; hojd: number }
 export type Kalla = {
@@ -70,7 +70,7 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
       const trasiga: string[] = []
       for (const b of nytt.bilder) {
         const sparad = await kalla.spara(id, b.url)
-        if (!sparad) trasiga.push(b.url)
+        if (!sparad) trasiga.push(b.id)
         else {
           uppladdade.push(sparad.fil)
           bilder.push({ ...b, ...sparad })
@@ -78,7 +78,8 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
       }
       const senast = {
         falt: { ...kant?.kalla?.falt, ...h.falt },
-        bilder: [...new Set([...(kant?.kalla?.bilder ?? []), ...h.bilder.map((b) => b.url)])].filter((url) => !trasiga.includes(url)),
+        bilder: [...new Set([...(kant?.kalla?.bilder ?? []), ...h.bilder.map((b) => b.id)])].filter((nr) => !trasiga.includes(nr)),
+        visningar: h.visningar.map((v) => v.id),
       }
       planer.push({ id, hem: h, kant, falt: nytt.falt, bilder, senast })
     }
@@ -115,11 +116,12 @@ async function skriv(db: Koppling, nr: string, planer: Plan[]): Promise<Resultat
     }
     const andrat = p.kant ? await skrivFalt(db, p.id, p.falt) : false
     for (const b of p.bilder) await laggTillBild(db, p.id, titel!, b)
+    const nyaTider = await skrivVisningar(db, p.id, p.hem.visningar, p.kant?.kalla?.visningar ?? [])
     await db.query('update listings set kalla = $2, annonslank = $3, senast_synkad = now(), saknas_sedan = null, saknas_besvarad = null where id = $1', [
       p.id, JSON.stringify(p.senast), p.hem.lank,
     ])
     if (!p.kant) svar.nya++
-    else if (andrat || p.bilder.length) svar.andrade++
+    else if (andrat || p.bilder.length || nyaTider) svar.andrade++
   }
   const saknas = await db.query('update listings set saknas_sedan = now() where kall_id is not null and saknas_sedan is null and kall_id <> all ($1) returning id', [
     planer.map((p) => p.hem.kallId),
@@ -127,6 +129,31 @@ async function skriv(db: Koppling, nr: string, planer: Plan[]): Promise<Resultat
   svar.saknade = saknas.rows.length
   await db.query('update hamtningar set slut = clock_timestamp(), nya = $2, andrade = $3, saknade = $4 where id = $1', [nr, svar.nya, svar.andrade, svar.saknade])
   return svar
+}
+
+/**
+ * En visning som mäklaren själv har lagt till eller ändrat tiden på har inget kall_id och rörs därför inte. En som
+ * mäklaren har tagit bort kommer inte tillbaka, eftersom den finns bland de kända.
+ */
+async function skrivVisningar(db: Koppling, hem: string, visningar: Kallvisning[], kanda: string[]): Promise<boolean> {
+  const { rows: borta } = await db.query('delete from viewings where listing_id = $1 and kall_id is not null and kall_id <> all ($2) and start > now() returning id', [
+    hem, visningar.map((v) => v.id),
+  ])
+  let andrat = borta.length > 0
+  for (const v of visningar) {
+    const { rows } = await db.query(
+      kanda.includes(v.id)
+        ? `update viewings v set start = ny.start, slut = ny.slut from (select ${lokalTid(3)} as start, ${lokalTid(4)} as slut) ny
+           where v.listing_id = $1 and v.kall_id = $2 and (v.start, v.slut) is distinct from (ny.start, ny.slut)
+             and not exists (select from viewings a where a.listing_id = $1 and a.start = ny.start and a.id <> v.id)
+           returning v.id`
+        : `insert into viewings (listing_id, kall_id, start, slut) values ($1, $2, ${lokalTid(3)}, ${lokalTid(4)})
+           on conflict (listing_id, start) do nothing returning id`,
+      [hem, v.id, v.start, v.slut],
+    )
+    andrat ||= rows.length > 0
+  }
+  return andrat
 }
 
 /** Ett foto saknar text tills mäklaren har valt rum, och syns därför inte än. En planritning beskriver sig själv. */

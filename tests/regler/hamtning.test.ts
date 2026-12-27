@@ -7,6 +7,7 @@ const hem = (nr: number, falt: Kallhem['falt'] = {}): Kallhem => ({
   lank: `https://www.maklarringen.se/x-obj${nr}`,
   falt: { titel: `Gatan ${nr}`, status: 'salu', pris: 3_000_000, ...falt },
   bilder: [],
+  visningar: [],
 })
 const manga = (n: number) => Array.from({ length: n }, (_, i) => hem(i + 1))
 const kanda = (n: number) => manga(n).map((h) => h.kallId)
@@ -52,8 +53,15 @@ test('första gången behålls texterna som redan finns på sidan, men fakta upp
   assert.deepEqual(skillnad(nu, null, []).falt, { status: 'salu', pris: 3_000_000 })
 })
 
+test('en visning med orimlig tid stoppar allt', () => {
+  const med = (start: string, slut: string) => granska([{ ...hem(1), visningar: [{ id: 'a', start, slut }] }], [])
+  assert.equal(med('2027-01-10T12:00', '2027-01-10T13:00'), null)
+  for (const [start, slut] of [['2027-01-10T12:00', '2027-01-10T11:00'], ['2027-01-10T12:00', '2027-01-14T12:00'], ['i morgon', 'sen'], ['2027-02-30T12:00', '2027-02-30T13:00']] as const)
+    assert.match(med(start, slut) ?? 'inget fel', /visning/)
+})
+
 test('bara bilder som inte har funnits förut är nya', () => {
-  const bild = (url: string) => ({ url, typ: 'foto' as const })
+  const bild = (id: string) => ({ id, url: `https://bild.test/${id}`, typ: 'foto' as const })
   const nu = { ...hem(1), bilder: [bild('a'), bild('b')] }
   assert.deepEqual(skillnad(nu, { falt: {}, bilder: ['a', 'borttagen'] }, []).bilder, [bild('b')])
   assert.deepEqual(skillnad(nu, null, []).bilder, [], 'första gången finns bilderna redan på sidan')

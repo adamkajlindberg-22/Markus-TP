@@ -270,15 +270,21 @@ export const raderaBild = (db: Koppling, vem: string, id: string): Promise<strin
     return rows[0].fil
   })
 
-/** Lägger till eller ändrar en visning. Null om hemmet redan har en visning som börjar då. */
+export const lokalTid = (nr: number) => `$${nr}::timestamp at time zone 'Europe/Stockholm'`
+
+/** Lägger till eller ändrar en visning. En ändrad tid följer inte längre Mäklarringen. Null om hemmet redan har en visning som börjar då. */
 export async function sparaVisning(db: Koppling, vem: string, hem: string, v: NyVisning, id?: string): Promise<string | null> {
   const varden = [`${v.dag} ${v.fran}`, `${v.dag} ${v.till}`, v.platser, hem]
-  const lokal = (nr: number) => `$${nr}::timestamp at time zone 'Europe/Stockholm'`
   try {
     return await som(db, vem, async () => {
       const { rows } = id
-        ? await db.query(`update viewings set start = ${lokal(1)}, slut = ${lokal(2)}, platser = $3 where listing_id = $4 and id = $5 returning id`, [...varden, id])
-        : await db.query(`insert into viewings (start, slut, platser, listing_id) values (${lokal(1)}, ${lokal(2)}, $3, $4) returning id`, varden)
+        ? await db.query(
+            `update viewings set start = ${lokalTid(1)}, slut = ${lokalTid(2)}, platser = $3,
+               kall_id = case when start = ${lokalTid(1)} and slut = ${lokalTid(2)} then kall_id end
+             where listing_id = $4 and id = $5 returning id`,
+            [...varden, id],
+          )
+        : await db.query(`insert into viewings (start, slut, platser, listing_id) values (${lokalTid(1)}, ${lokalTid(2)}, $3, $4) returning id`, varden)
       return rows[0]?.id ?? null
     })
   } catch (fel) {
