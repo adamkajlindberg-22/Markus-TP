@@ -1,0 +1,64 @@
+export type Status = 'salu' | 'snart' | 'ny'
+
+export type Bild = {
+  fil: string
+  typ: 'foto' | 'planritning'
+  alt: string
+  bredd: number
+  hojd: number
+}
+
+/** Det som behövs för att visa ett hem i listor, på kartan och i svepet. */
+export type HemKort = {
+  slug: string
+  titel: string
+  /** Kort tillägg till adressen, till exempel "Fyran" eller "Våning 2 av 4". */
+  tillagg: string | null
+  gatuadress: string | null
+  omrade: string
+  status: Status
+  boendeform: string
+  pris: number | null
+  franPris: boolean
+  rum: number | null
+  boarea: number | null
+  tomt: number | null
+  avgift: number | null
+  egenskaper: string[]
+  annonslank: string
+  /** Första fotot, eller planritningen när hemmet saknar foton. */
+  bild: Bild | null
+  /** Huset på kartan över Täby Park. */
+  hus: string | null
+  /** Markus urval. */
+  ordning: number
+  /** Ordningen i Mäklarringens lista. */
+  kallordning: number
+}
+
+/** Allt som visas på hemmets egen sida. */
+export type Hem = HemKort & {
+  biarea: number | null
+  drift: number | null
+  avgiftKommentar: string | null
+  hyrkop: boolean
+  rubrik: string | null
+  beskrivning: string[]
+  hojdpunkter: string[]
+  medmaklare: string | null
+  visaKalkyl: boolean
+  bildnotis: string | null
+  foton: Bild[]
+  planritning: Bild | null
+  /** Datum då uppgifterna senast stämdes av mot källan, ÅÅÅÅ-MM-DD. */
+  synkad: string
+}
+
+export type Hus = {
+  slug: string
+  /** SVG-bana i kartans koordinater. */
+  form: string
+  nalX: number
+  nalY: number
+  lageUngefarligt: boolean
+}

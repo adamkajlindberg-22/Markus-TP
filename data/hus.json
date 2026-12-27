@@ -1,0 +1,77 @@
+{
+  "kalla": "© OpenStreetMap contributors",
+  "hus": [
+    {
+      "slug": "norra-parkpromenaden-37",
+      "form": "M587 237L627 213L611 203L571 226Z",
+      "nal_x": 599,
+      "nal_y": 203,
+      "lage_ungefarligt": false,
+      "ordning": 1
+    },
+    {
+      "slug": "vintergaloppsgatan-9",
+      "form": "M1152 233L1127 238L1132 250L1138 249L1140 254L1160 250Z",
+      "nal_x": 1141,
+      "nal_y": 233,
+      "lage_ungefarligt": false,
+      "ordning": 2
+    },
+    {
+      "slug": "boulevarden-21-27",
+      "form": "M768 264L790 251L789 249L831 224L843 222L844 224L872 219L865 204L819 212L750 251Z",
+      "nal_x": 817,
+      "nal_y": 204,
+      "lage_ungefarligt": false,
+      "ordning": 3
+    },
+    {
+      "slug": "boulevarden-46",
+      "form": "M685 251L670 241L629 265L644 274Z",
+      "nal_x": 657,
+      "nal_y": 241,
+      "lage_ungefarligt": false,
+      "ordning": 4
+    },
+    {
+      "slug": "boulevarden-51",
+      "form": "M664 317L650 308L605 335L590 344L662 391L677 382L618 343Z",
+      "nal_x": 638,
+      "nal_y": 308,
+      "lage_ungefarligt": false,
+      "ordning": 5
+    },
+    {
+      "slug": "parkallen-31a",
+      "form": "M563 381L583 370L569 361L563 360L505 394L501 399L491 435L520 437L526 403Z",
+      "nal_x": 536,
+      "nal_y": 360,
+      "lage_ungefarligt": false,
+      "ordning": 6
+    },
+    {
+      "slug": "vintergaloppsgatan-41",
+      "form": "M515 440L487 438L476 488L474 525L551 534L555 521L498 514L499 490Z",
+      "nal_x": 533,
+      "nal_y": 438,
+      "lage_ungefarligt": false,
+      "ordning": 7
+    },
+    {
+      "slug": "vinnarcirkeln-15",
+      "form": "M714 549L727 513L741 505L723 493L719 496L704 504L690 546Z",
+      "nal_x": 707,
+      "nal_y": 620,
+      "lage_ungefarligt": true,
+      "ordning": 8
+    },
+    {
+      "slug": "parkallen-3-13",
+      "form": "M777 519L738 574L770 580L813 514L752 475L729 489Z",
+      "nal_x": 783,
+      "nal_y": 475,
+      "lage_ungefarligt": false,
+      "ordning": 9
+    }
+  ]
+}

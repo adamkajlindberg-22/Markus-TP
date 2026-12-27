@@ -1,0 +1,1364 @@
+{
+  "kalla": "Mäklarringen",
+  "kontrollerad": "2026-12-27",
+  "hem": [
+    {
+      "kall_id": "obj5nd45593822psm3xv8",
+      "slug": "toftesta-by-39",
+      "titel": "Toftesta By, lott 39",
+      "tillagg": null,
+      "gatuadress": null,
+      "omrade": "Brottby",
+      "status": "ny",
+      "boendeform": "Kolonilott",
+      "pris": 914934,
+      "fran_pris": true,
+      "rum": 1,
+      "boarea": 30,
+      "biarea": null,
+      "tomt": 299,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Nyproducerade kolonilotter i Toftesta By – Naturnära med närhet till vatten & vackra strövområden!",
+      "beskrivning": [
+        "Välkommen till ett nytt sätt att uppleva kolonilivet, där det traditionella möter modern bekvämlighet. Våra nybyggda kolonilotter kombinerar trivsel, kvalitet och valfrihet i en unik helhet. Varje lott är utrustad med indraget dricksvatten och avlopp för gråvatten inomhus."
+      ],
+      "hojdpunkter": [
+        "Perfekt för dig som älskar att odla men ändå vill ha närhet till Stockholm",
+        "Naturnära med vatten för fiske, kommunal badplats, skog, ängar och vackra strövområden",
+        "Lantlig idyll med lugn och ro",
+        "Trivsam miljö med odlingsglädje och gemenskap"
+      ],
+      "medmaklare": "Niklas Möllenberg",
+      "annonslank": "https://www.maklarringen.se/maklare/taby/fritidshus/vallentuna/brottby/brottby/toftesta-by-lott-39-nm-obj5nd45593822psm3xv8",
+      "hus": null,
+      "ordning": 18,
+      "kallordning": 1,
+      "visa_kalkyl": false,
+      "bildnotis": null,
+      "egenskaper": [
+        "Nära vatten",
+        "Egen tomt"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/toftesta-by-39/1.webp",
+          "typ": "foto",
+          "alt": "Flygbild över kolonilottsområdet i Toftesta By med åkrar runt om",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/toftesta-by-39/2.webp",
+          "typ": "foto",
+          "alt": "Rött kolonihus med vita knutar, tegeltak och veranda",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/toftesta-by-39/3.webp",
+          "typ": "foto",
+          "alt": "Gult kolonihus med tegeltak och trädäck",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/toftesta-by-39/4.webp",
+          "typ": "foto",
+          "alt": "Ljusgrått kolonihus med tegeltak och trädäck",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/toftesta-by-39/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Toftesta By, lott 39",
+          "bredd": 699,
+          "hojd": 1377
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q75l8d3822qm9qqva",
+      "slug": "taljo-ringvag-47",
+      "titel": "Täljö ringväg 47",
+      "tillagg": null,
+      "gatuadress": "Täljö ringväg 47",
+      "omrade": "Täljö",
+      "status": "snart",
+      "boendeform": "Villa",
+      "pris": null,
+      "fran_pris": false,
+      "rum": null,
+      "boarea": 142,
+      "biarea": 60,
+      "tomt": 4490,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": null,
+      "hyrkop": true,
+      "rubrik": "Högt och fritt läge med generös tomt och spännande möjligheter i Täljö!",
+      "beskrivning": [
+        "På ett högt och fritt läge i grönskande Täljö återfinns denna villafastighet med en tilltalande kombination av avskildhet, generösa ytor och framtida möjligheter. Här erbjuds ett boende om 142 kvm, vackert beläget på en omfattande tomt om 4 490 kvm, där naturen utgör en självklar del av miljön.",
+        "Fastighetens upphöjda placering skapar en känsla av rymd och avskildhet, samtidigt som det lugna villaområdet bidrar till en harmonisk boendemiljö. Bostadens väl tilltagna ytor ger utrymme för såväl familjens vardag som umgänge och sociala tillställningar."
+      ],
+      "hojdpunkter": [],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/villa/osteraker/akersberga/taljo/taljo-ringvag-47-ml-obj5q75l8d3822qm9qqva",
+      "hus": null,
+      "ordning": 12,
+      "kallordning": 2,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Egen tomt"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/taljo-ringvag-47/1.webp",
+          "typ": "foto",
+          "alt": "Rött hus med brutet tak på en höjd, sett från grusvägen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/taljo-ringvag-47/2.webp",
+          "typ": "foto",
+          "alt": "Huset och ett rött uthus med gräsmatta och höstträd",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/taljo-ringvag-47/3.webp",
+          "typ": "foto",
+          "alt": "Huset sett rakt ovanifrån med altan och berghäll",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/taljo-ringvag-47/4.webp",
+          "typ": "foto",
+          "alt": "Infarten med husnummer 47 och en grön garagebyggnad",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q8dhsd3822smtc5bc",
+      "slug": "vinnarcirkeln-15",
+      "titel": "Vinnarcirkeln 15",
+      "tillagg": null,
+      "gatuadress": "Vinnarcirkeln 15",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": 3150000,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 54,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 4190,
+      "avgift_kommentar": "I månadsavgiften ingår föreningens drift, förvaltning och underhåll av fastigheten samt gemensamma utrymmen. Utöver månadsavgiften tillkommer kostnader för hushållsel, värme samt kall- och varmvatten, vilka debiteras separat efter faktisk förbrukning. Ett obligatoriskt tillägg om 179 kr/mån tillkommer för bredband och TV.",
+      "drift": 9456,
+      "hyrkop": false,
+      "rubrik": "Nyproducerad 2:a om 54 kvm med härlig balkong",
+      "beskrivning": [
+        "Välkommen till ett nytt och bekvämt boende där modern design möter smart planlösning, härliga sociala ytor och ett attraktivt läge med grönskan runt knuten!",
+        "Nu finns möjlighet att flytta in i denna nyproducerade och välplanerade tvåa om 54 kvm, med en härlig balkong och ett fint läge en trappa upp.",
+        "Bostaden erbjuder en ljus och öppen planlösning där kök och vardagsrum samspelar på ett naturligt sätt. De generösa fönsterpartierna ger ett fint ljusinsläpp och skapar en luftig och inbjudande känsla."
+      ],
+      "hojdpunkter": [],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/vinnarcirkeln-15-ml-obj5q8dhsd3822smtc5bc",
+      "hus": "vinnarcirkeln-15",
+      "ordning": 4,
+      "kallordning": 3,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/vinnarcirkeln-15/1.webp",
+          "typ": "foto",
+          "alt": "Möblerat vardagsrum med soffa, matbord och utgång till balkong",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vinnarcirkeln-15/2.webp",
+          "typ": "foto",
+          "alt": "Utsikt från balkongen mot snöiga träd",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vinnarcirkeln-15/3.webp",
+          "typ": "foto",
+          "alt": "Kök med ljusa luckor, vita vitvaror och trägolv",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vinnarcirkeln-15/4.webp",
+          "typ": "foto",
+          "alt": "Tomt vardagsrum med fönster åt två håll och balkongdörr",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q64ndp38224d3slap",
+      "slug": "boulevarden-27",
+      "titel": "Boulevarden 27",
+      "tillagg": null,
+      "gatuadress": "Boulevarden 27",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Ägarlägenhet",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 46,
+      "biarea": null,
+      "tomt": null,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Stilren och välplanerad tvåa om 46 kvm på Boulevarden 27 i attraktiva Täby Park!",
+      "beskrivning": [
+        "Välkommen till Boulevarden 27 och denna smakfulla och välplanerade tvåa om 46 kvm i hjärtat av populära Täby Park. Här erbjuds ett modernt och stilrent boende där ljusa ytor, genomtänkta materialval och en social planlösning samspelar för att skapa ett hem med både komfort och karaktär.",
+        "Bostaden präglas av en öppen och luftig planlösning mellan kök och vardagsrum, där stora fönsterpartier bidrar till ett generöst ljusinsläpp och en härlig känsla av rymd."
+      ],
+      "hojdpunkter": [
+        "Ägarlägenhet",
+        "Smart planerad",
+        "Placerad i växande stadsdel"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/agarlagenhet/taby/taby/taby-park/boulevarden-27-ml-obj5q64ndp38224d3slap",
+      "hus": "boulevarden-21-27",
+      "ordning": 17,
+      "kallordning": 4,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Ägarlägenhet"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/boulevarden-27/1.webp",
+          "typ": "foto",
+          "alt": "Innergården sedd rakt ovanifrån med odlingar, pergola och gräsmatta",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-27/2.webp",
+          "typ": "foto",
+          "alt": "Innergården med planteringar mellan ljusa flerbostadshus",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-27/3.webp",
+          "typ": "foto",
+          "alt": "Innergård med uteplatser och pergola framför husen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-27/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Boulevarden 27",
+          "bredd": 434,
+          "hojd": 605
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q5pqv33822rpmgrbz",
+      "slug": "stationsvagen-12",
+      "titel": "Stationsvägen 12",
+      "tillagg": null,
+      "gatuadress": "Stationsvägen 12",
+      "omrade": "Roslags Näsby",
+      "status": "salu",
+      "boendeform": "Bostadsrätt",
+      "pris": 4995000,
+      "fran_pris": false,
+      "rum": 3,
+      "boarea": 78,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 5534,
+      "avgift_kommentar": "Ingår förråd, kallvatten, värme och sophämtning. Varmvatten debiteras utifrån faktisk förbrukning. Obligatorisk tillägg om 194kr/mån för bredband.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Stilfull och välplanerad trea i attraktiva Station 1901!",
+      "beskrivning": [
+        "I hjärtat av Roslags-Näsbys nya stadskvarter väntar en stilfull och välplanerad trerummare om 78 kvm där modern arkitektur, ljus och livskvalitet möts i en harmonisk helhet. I populära Station 1901 erbjuds ett hem som präglas av genomtänkta ytor, smakfulla materialval och en genomgående känsla av kvalitet.",
+        "Bostadens sociala och välplanerade disposition skapar en naturlig balans mellan umgänge och avkoppling. Det eleganta köket samspelar med vardagsrummet i en öppen och inbjudande miljö där det finns gott om plats för såväl middagar med vänner som lugna hemmakvällar."
+      ],
+      "hojdpunkter": [],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/roslags-nasby/stationsvagen-12-ml-obj5q5pqv33822rpmgrbz",
+      "hus": null,
+      "ordning": 3,
+      "kallordning": 5,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/stationsvagen-12/1.webp",
+          "typ": "foto",
+          "alt": "Matplats med runt bord och vardagsrum med fönster åt två håll",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/stationsvagen-12/2.webp",
+          "typ": "foto",
+          "alt": "Matplats och vitt kök i öppen planlösning",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/stationsvagen-12/3.webp",
+          "typ": "foto",
+          "alt": "Badrum med grått kakel, dusch, tvättmaskin och torktumlare",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/stationsvagen-12/4.webp",
+          "typ": "foto",
+          "alt": "Inglasad balkong med grill och sittplats",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/stationsvagen-12/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Stationsvägen 12",
+          "bredd": 495,
+          "hojd": 635
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q5pg7g3822rpm76bb",
+      "slug": "vintergaloppsgatan-9",
+      "titel": "Vintergaloppsgatan 9",
+      "tillagg": null,
+      "gatuadress": "Vintergaloppsgatan 9",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 1,
+      "boarea": 32,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3221,
+      "avgift_kommentar": "Inkl. värme, kallvatten, källarförråd samt bostadsrättstillägg. Kostnad för hushållsel och varmvatten tillkommer och man betalar för egen förbrukning samt kostnad för kabel-tv och bredband om 135 kr/mån.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Exklusivt hem med välplanerad planlösning i attraktiva Täby Park",
+      "beskrivning": [
+        "Stilrent och exklusivt boende i attraktiva Täby Park!",
+        "Välkommen till ett modernt och smakfullt hem där varje kvadratmeter är optimalt utnyttjad. Bostaden präglas av exklusiva materialval, vackra trägolv och en öppen planlösning som skapar en ljus och luftig atmosfär.",
+        "Det eleganta köket i varma trätoner erbjuder integrerade vitvaror, exklusiv bänkskiva och en naturlig plats för matbord."
+      ],
+      "hojdpunkter": [
+        "Välplanerad bostad med exklusiva tillval",
+        "Stilrena materialval och hög standard",
+        "Utmärkta kommunikationer via Roslagsbanan",
+        "Attraktivt läge i Täby Park"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/vintergaloppsgatan-9-ml-obj5q5pg7g3822rpm76bb",
+      "hus": "vintergaloppsgatan-9",
+      "ordning": 19,
+      "kallordning": 6,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/vintergaloppsgatan-9/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Vintergaloppsgatan 9",
+          "bredd": 434,
+          "hojd": 590
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q5k9v73822ncbs5bp",
+      "slug": "taby-park-hogst-upp",
+      "titel": "Högst upp i Täby Park",
+      "tillagg": "Adressen är inte angiven ännu",
+      "gatuadress": null,
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 55,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3623,
+      "avgift_kommentar": "I avgiften ingår värme och kallvatten. Obligatoriskt tillägg för bredband tillkommer med 165 kr/mån. Varmvatten och hushållsel debiteras enligt faktisk förbrukning.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Högst upp i huset – stilfull tvåa med generös takhöjd och solig balkong i sydvästläge",
+      "beskrivning": [
+        "Högst upp i huset finner vi denna välplanerade och stilfulla tvårummare om 55 kvm med genomgående hög standard och omsorgsfullt utvalda material. Bostaden har en generös takhöjd som tillsammans med stora fönsterpartier ger ett fint ljusinsläpp och en härlig känsla av rymd. Från vardagsrummet nås den rymliga balkongen i attraktivt sydvästläge, där solen kan avnjutas under eftermiddag och kväll.",
+        "Lägenheten har en genomtänkt planlösning med en fin balans mellan funktion och estetik. Genomgående ekgolv, en harmonisk färgsättning och stilrena materialval skapar ett enhetligt intryck."
+      ],
+      "hojdpunkter": [],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/taby-park-ml-obj5q5k9v73822ncbs5bp",
+      "hus": null,
+      "ordning": 11,
+      "kallordning": 7,
+      "visa_kalkyl": true,
+      "bildnotis": "Bilden är en AI-bearbetad illustration av området, inte av lägenheten.",
+      "egenskaper": [
+        "Balkong",
+        "Högt upp",
+        "Högt i tak"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/taby-park-hogst-upp/1.webp",
+          "typ": "foto",
+          "alt": "Illustration av centrala Täby Park i skymning med blommande körsbärsträd",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2084892179",
+      "slug": "parkallen-3-van-2",
+      "titel": "Parkallén 3",
+      "tillagg": "Våning 2 av 4",
+      "gatuadress": "Parkallén 3",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 1,
+      "boarea": 34,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 2838,
+      "avgift_kommentar": "I avgiften ingår värme och kallvatten. Obligatoriskt tillägg för bredband tillkommer med 165 kr/mån. Varmvatten och hushållsel debiteras enligt faktisk förbrukning.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Högt upp, balkong och exklusiva detaljer!",
+      "beskrivning": [
+        "Denna välplanerade 1:a om 35 kvm är perfekt för dig som söker en kombination av stil och funktion. Med en rymlig balkong i söderläge kan du njuta av solen större delen av dagen. Generösa fönsterpartierna fyller lägenheten med naturligt ljus och skapar en känsla av rymd och öppenhet. Golven i vacker ek bidrar till den exklusiva känslan i bostaden, där varje detalj är noga genomtänkt.",
+        "Bostaden erbjuder en ljus och stilren interiör med en sober färgpalett."
+      ],
+      "hojdpunkter": [
+        "Högt upp i huset",
+        "Balkong med förmiddagssol",
+        "Exklusiva materialval",
+        "Elektroniskt lås via app"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/parkallen-3-van-2-4-ml-obj26656_2084892179",
+      "hus": "parkallen-3-13",
+      "ordning": 16,
+      "kallordning": 8,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Högt upp"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/parkallen-3-van-2/1.webp",
+          "typ": "foto",
+          "alt": "Vitt kök i kvällsljus med tänd bänkbelysning",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-2/2.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med trägolv och stort fönster",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-2/3.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med skåpvägg och integrerade vitvaror",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-2/4.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med grå soffa, tavlor och runt soffbord",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-2/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Parkallén 3, våning 2 av 4",
+          "bredd": 474,
+          "hojd": 690
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5pvssqd3822jzh89bd",
+      "slug": "parkallen-13",
+      "titel": "Parkallén 13",
+      "tillagg": null,
+      "gatuadress": "Parkallén 13",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 35,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 2881,
+      "avgift_kommentar": "I avgiften ingår värme och kallvatten. Obligatoriskt tillägg för bredband tillkommer med 165 kr/mån. Varmvatten och hushållsel debiteras enligt faktisk förbrukning.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Unik exklusiv tvåa i Täby Parks bästa förening!",
+      "beskrivning": [
+        "Denna välplanerade tvåa om 35 kvm är perfekt för dig som söker en kombination av stil och funktion. Med en rymlig balkong av solen större delen av dagen. Generösa fönsterpartierna fyller lägenheten med naturligt ljus och skapar en känsla av rymd och öppenhet. Golven i vacker ek bidrar till den exklusiva känslan i bostaden, där varje detalj är noga genomtänkt.",
+        "Bostaden erbjuder en ljus och stilren interiör med en sober färgpalett."
+      ],
+      "hojdpunkter": [
+        "Högt upp i huset",
+        "Balkong med förmiddagssol",
+        "Exklusiva materialval",
+        "Elektroniskt lås via app"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/parkallen-13-ml-obj5pvssqd3822jzh89bd",
+      "hus": "parkallen-3-13",
+      "ordning": 13,
+      "kallordning": 9,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Högt upp"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/parkallen-13/1.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med diskho och inbyggd ugn",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-13/2.webp",
+          "typ": "foto",
+          "alt": "Kök i öppen planlösning med utsikt mot matplatsen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-13/3.webp",
+          "typ": "foto",
+          "alt": "Badrum med vitt kakel, dusch och tvättmaskin",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-13/4.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med grön soffa och matplats vid balkongdörren",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-13/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Parkallén 13",
+          "bredd": 500,
+          "hojd": 667
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5q2qmpz38222zg6taw",
+      "slug": "boulevarden-21-fyra",
+      "titel": "Boulevarden 21",
+      "tillagg": "Fyran",
+      "gatuadress": "Boulevarden 21",
+      "omrade": "Täby Park",
+      "status": "salu",
+      "boendeform": "Ägarlägenhet",
+      "pris": 8600000,
+      "fran_pris": false,
+      "rum": 4,
+      "boarea": 114,
+      "biarea": null,
+      "tomt": null,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Exklusiv ägarlägenhet högt upp i huset – dubbla balkonger, två badrum & låg månadskostnad",
+      "beskrivning": [
+        "Välkommen till en exklusiv och modern ägarlägenhet högt upp i huset, där genomtänkta materialval, hög standard och ett bekvämt boende står i fokus.",
+        "Bostaden erbjuder två balkonger i olika sollägen, vilket ger möjlighet att njuta av solen under olika delar av dagen. Den öppna planlösningen mellan kök och vardagsrum skapar en ljus, social och inbjudande miljö med gott om plats för både vardagsliv och umgänge."
+      ],
+      "hojdpunkter": [
+        "Ägarlägenhet",
+        "Dubbla balkonger",
+        "Garageplats",
+        "Högt upp i huset"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/agarlagenhet/taby/taby/taby-park/boulevarden-21-ml-obj5q2qmpz38222zg6taw",
+      "hus": "boulevarden-21-27",
+      "ordning": 1,
+      "kallordning": 10,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Högt upp",
+        "Garage",
+        "Ägarlägenhet"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/boulevarden-21-fyra/1.webp",
+          "typ": "foto",
+          "alt": "Matplats med öppen balkongdörr och gröna växter",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-fyra/2.webp",
+          "typ": "foto",
+          "alt": "Kök med träluckor, spishäll och ljus bänkskiva",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-fyra/3.webp",
+          "typ": "foto",
+          "alt": "Fasaden med balkonger",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-fyra/4.webp",
+          "typ": "foto",
+          "alt": "Utsikt över innergården med planteringar",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-fyra/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Boulevarden 21, fyran",
+          "bredd": 470,
+          "hojd": 690
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5pzmfzt3822rfpbhb8",
+      "slug": "norra-parkpromenaden-37",
+      "titel": "Norra Parkpromenaden 37",
+      "tillagg": null,
+      "gatuadress": "Norra Parkpromenaden 37",
+      "omrade": "Täby Park",
+      "status": "salu",
+      "boendeform": "Bostadsrätt",
+      "pris": 1700000,
+      "fran_pris": false,
+      "rum": 1,
+      "boarea": 25,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 1736,
+      "avgift_kommentar": "Inkl. värme, kallvatten, förråd, cykel förråd och sophantering. Obligatorisk tillägg för tv/bredband via Telia fibernät tillkommer på 217kr/mån.",
+      "drift": 1200,
+      "hyrkop": false,
+      "rubrik": "Stor uteplats, låg avgift och närhet till Stockholm City!",
+      "beskrivning": [
+        "Nu väntar ett hem där allt är genomtänkt in i minsta detalj. Här bor du med fint ljusinsläpp som förstärker den luftiga känslan. Den välplanerade planlösningen kombinerar smart funktion med stilren design, där varje kvadratmeter är utnyttjad på bästa sätt. Resultatet är en bostad som känns både praktisk och elegant, enkel att leva i, men också lätt att trivas i."
+      ],
+      "hojdpunkter": [
+        "Perfekt första bostad eller pendlarbostad",
+        "Uteplats med mycket sol",
+        "Låg avgift"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/norra-parkpromenaden-37-ml-obj5pzmfzt3822rfpbhb8",
+      "hus": "norra-parkpromenaden-37",
+      "ordning": 9,
+      "kallordning": 11,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Uteplats",
+        "Låg avgift"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/norra-parkpromenaden-37/1.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med beige soffa och utgång till uteplatsen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/norra-parkpromenaden-37/2.webp",
+          "typ": "foto",
+          "alt": "Uteplats med trädäck, matbord och stolar",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/norra-parkpromenaden-37/3.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med rostfritt kylskåp",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/norra-parkpromenaden-37/4.webp",
+          "typ": "foto",
+          "alt": "Rummet med soffa, säng och utgång till uteplatsen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/norra-parkpromenaden-37/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Norra Parkpromenaden 37",
+          "bredd": 434,
+          "hojd": 667
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5p3qpg73822kqb5pbz",
+      "slug": "boulevarden-51",
+      "titel": "Boulevarden 51",
+      "tillagg": null,
+      "gatuadress": "Boulevarden 51",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": 3795000,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 68.5,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3988,
+      "avgift_kommentar": "I månadsavgiften ingår värme och vatten. Kostnad för bredband (181 kr/mån) tillkommer.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Välkommen till en social och välplanerad tvåa i eftertraktade Täby Park!",
+      "beskrivning": [
+        "I hjärtat av Täby Park erbjuds denna ljusa och välplanerade bostad med en genomgående modern känsla och generösa sällskapsytor. De stora fönsterpartierna ger ett vackert ljusinsläpp och skapar en luftig atmosfär, medan balkongen vetter mot en grönskande och rogivande innergård.",
+        "Köket är smakfullt utformat med moderna materialval och ligger i öppen planlösning mot vardagsrummet – en social och inbjudande yta med plats för både middagar och umgänge. Här finns goda möbleringsmöjligheter och en naturlig samlingspunkt i hemmet."
+      ],
+      "hojdpunkter": [],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/boulevarden-51-ml-obj5p3qpg73822kqb5pbz",
+      "hus": "boulevarden-51",
+      "ordning": 10,
+      "kallordning": 12,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/boulevarden-51/1.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med matplats, trägolv och två fönster",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-51/2.webp",
+          "typ": "foto",
+          "alt": "Matplats och soffgrupp i samma rum",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-51/3.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med soffa och sovplats",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-51/4.webp",
+          "typ": "foto",
+          "alt": "Balkong med fåtölj och utsikt mot grönska och hus med gröna tak",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj5pf32gl3822svhshaz",
+      "slug": "boulevarden-21-tva",
+      "titel": "Boulevarden 21",
+      "tillagg": "Tvåan",
+      "gatuadress": "Boulevarden 21",
+      "omrade": "Täby Park",
+      "status": "salu",
+      "boendeform": "Ägarlägenhet",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 44,
+      "biarea": null,
+      "tomt": null,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": 3196,
+      "hyrkop": false,
+      "rubrik": "Ägarlägenhet – Möjligt för dig som vill hyra ut flexibelt, investera & äga bostad med större frihet!",
+      "beskrivning": [
+        "Välkommen till denna välplanerade och stilrena tvåa med stor södervänd balkong i attraktiva Täby Park – ett hem präglat av modern elegans, genomtänkta materialval och ljusa sociala ytor.",
+        "Bostaden omfattar 44 kvm med en öppen och inbjudande planlösning mellan kök och vardagsrum där generösa fönsterpartier skapar ett fint ljusinsläpp."
+      ],
+      "hojdpunkter": [
+        "Ägarlägenhet",
+        "Balkong i härligt solläge",
+        "Låg avgift",
+        "Nybyggd stadsdel med närhet till City och natur"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/agarlagenhet/taby/taby/taby-park/boulevarden-21-ml-obj5pf32gl3822svhshaz",
+      "hus": "boulevarden-21-27",
+      "ordning": 8,
+      "kallordning": 13,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Låg avgift",
+        "Ägarlägenhet"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/boulevarden-21-tva/1.webp",
+          "typ": "foto",
+          "alt": "Utsikt från balkongen över den gröna innergården",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-tva/2.webp",
+          "typ": "foto",
+          "alt": "Kök med grå luckor och matplats",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-tva/3.webp",
+          "typ": "foto",
+          "alt": "Balkong med soffa, växter och utsikt mot innergården",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-21-tva/4.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med beige soffa och matbord",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2097557380",
+      "slug": "boulevarden-46",
+      "titel": "Boulevarden 46",
+      "tillagg": "Våning 5 av 5",
+      "gatuadress": "Boulevarden 46",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 48,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3338,
+      "avgift_kommentar": "I månadsavgiften ingår värme och kallvatten. Utöver det tillkommer kostnader för varmvatten och hushållsel enligt faktisk förbrukning. (Obligatorisk avgift om 217 kr tillkommer för bredband & tv via Telia 100/100 Mbit/s.).",
+      "drift": 4000,
+      "hyrkop": false,
+      "rubrik": null,
+      "beskrivning": [
+        "Välkommen till Täby Park och denna stilfulla tvårummare om 48 kvm med västerbalkong. Här bor du i en modern bostad med genomtänkt planlösning och hög standard.",
+        "Lägenheten präglas av ljusa ytor, generösa fönsterpartier och en öppen planlösning som skapar en luftig och trivsam atmosfär. Golv i vacker parkett förstärker den eleganta känslan. Från den rymliga balkongen i väster njuter du av sol och utsikt över området."
+      ],
+      "hojdpunkter": [
+        "Högst upp",
+        "Balkong med kvällssol",
+        "Exklusiva materialval",
+        "Bo i en ny modern stadsdel i Täby"
+      ],
+      "medmaklare": "Niklas Möllenberg",
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/boulevarden-46-van-5-5-ml-obj26656_2097557380",
+      "hus": "boulevarden-46",
+      "ordning": 15,
+      "kallordning": 14,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Högt upp"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/boulevarden-46/1.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med stora fönster, blå gardiner och utgång till balkong",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-46/2.webp",
+          "typ": "foto",
+          "alt": "Balkong i solnedgång med utsikt över hustaken",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-46/3.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med mörk bänkskiva",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/boulevarden-46/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Boulevarden 46, våning 5 av 5",
+          "bredd": 515,
+          "hojd": 588
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2100488761",
+      "slug": "lottingelundsvagen-92",
+      "titel": "Löttingelundsvägen 92",
+      "tillagg": null,
+      "gatuadress": "Löttingelundsvägen 92",
+      "omrade": "Löttingelund",
+      "status": "ny",
+      "boendeform": "Bostadsrätt",
+      "pris": 3895000,
+      "fran_pris": false,
+      "rum": 3,
+      "boarea": 75.2,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 5335,
+      "avgift_kommentar": "I månadsavgiften ingår vatten, förråd och uppvärmning. Obligatoriskt tillägg om 104 kr/mån för bredband samt 550 kr/mån för el (Elförbrukningen mäts separat och debiteras efter verklig förbrukning varför angivna avgifter för el kan komma att ändras både uppåt och neråt beroende på hur mycket hushållet förbrukar i verkligheten).",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Välkommen till BRF Löttingelund 1 – din drömbostad nära Rönningesjön!",
+      "beskrivning": [
+        "Välkommen till BRF Löttingelund 1 – ett modernt och hållbart bostadsprojekt vid den natursköna Rönningesjön. Här får du en bostad som förenar naturnära boende med hög standard och framtidstänk."
+      ],
+      "hojdpunkter": [
+        "IKEA-presentkort värde 50 000 kr",
+        "Sätt din egna tillträde när du vill",
+        "Ingen handpenning krävs",
+        "Garage med laddstolpe under byggnaderna",
+        "Modern design och hög kvalitet",
+        "Hållbar energiförsörjning genom solceller",
+        "Närhet till natur och Rönningesjön",
+        "Uteplats"
+      ],
+      "medmaklare": "Kais Ghedamsi",
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/lottingelund/lottingelundsvagen-92-kg-obj26656_2100488761",
+      "hus": null,
+      "ordning": 6,
+      "kallordning": 15,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Uteplats",
+        "Garage",
+        "Nära vatten"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/lottingelundsvagen-92/1.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med ljus soffa och fönsterdörrar mot uteplatsen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/lottingelundsvagen-92/2.webp",
+          "typ": "foto",
+          "alt": "Uteplats med loungemöbler och häck",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/lottingelundsvagen-92/3.webp",
+          "typ": "foto",
+          "alt": "Uteplats med matbord och loungemöbler under tak",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/lottingelundsvagen-92/4.webp",
+          "typ": "foto",
+          "alt": "Uteplatsen sedd uppifrån",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/lottingelundsvagen-92/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Löttingelundsvägen 92",
+          "bredd": 434,
+          "hojd": 625
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2095278448",
+      "slug": "parkallen-3-van-3",
+      "titel": "Parkallén 3",
+      "tillagg": "Våning 3 av 4",
+      "gatuadress": "Parkallén 3",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 54,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3592,
+      "avgift_kommentar": "I avgiften ingår värme och kallvatten. Obligatoriskt tillägg för bredband tillkommer med 165 kr/mån. Varmvatten och hushållsel debiteras enligt faktisk förbrukning.",
+      "drift": 4000,
+      "hyrkop": false,
+      "rubrik": "Påkostad tvåa I Täby Parks bästa förening och balkong i västläge!",
+      "beskrivning": [
+        "Välkommen till denna välplanerade tvåa om 54kvm med ett av områdets mest eftertraktade lägen. Bostaden präglas av ljus, rymd och en öppen planlösning mellan kök och vardagsrum som skapar ett harmoniskt flöde.",
+        "Köket är smakfullt inrett med genomtänkta materialval och väl avvägda detaljer, perfekt för matlagning och social samvaro. Vardagsrummet är generöst och erbjuder utrymme för både soffhörna och matplats, med härligt ljusinsläpp från stora fönster."
+      ],
+      "hojdpunkter": [
+        "Balkong i väst",
+        "Öppen planlösning",
+        "Hög standard",
+        "Täby Parks mest attraktiva förening"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/parkallen-3-van-3-4-ml-obj26656_2095278448",
+      "hus": "parkallen-3-13",
+      "ordning": 14,
+      "kallordning": 16,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/parkallen-3-van-3/1.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med runt matbord och två fönster",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-3/2.webp",
+          "typ": "foto",
+          "alt": "Sovrum med utgång till balkong",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-3/3.webp",
+          "typ": "foto",
+          "alt": "Balkong med utsikt över innergården",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-3-van-3/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Parkallén 3, våning 3 av 4",
+          "bredd": 462,
+          "hojd": 648
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2082299569",
+      "slug": "parkallen-31a",
+      "titel": "Parkallén 31A",
+      "tillagg": null,
+      "gatuadress": "Parkallén 31A",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": 4750000,
+      "fran_pris": false,
+      "rum": 3,
+      "boarea": 85,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 6028,
+      "avgift_kommentar": "Inklusive Kallvatten, Värme (obligatoriskt tillägg om 220 kr för bredband, telefoni och TV )",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Modern trea med solig uteplats, högt i tak, egen ingång och smart teknik!",
+      "beskrivning": [
+        "Med en egen entré, genomtänkta materialval och en generös uteplats i soligt läge om ca 15 kvm, erbjuds här ett modernt hem med radhuskänsla. Bostaden präglas av en luftig och social planlösning med en takhöjd om 2,90 meter, vilket skapar en härlig rymd och en harmonisk atmosfär. Bostaden finns ett smarthome-system som kan styras via Google Home, vilket möjliggör enkel och centraliserad kontroll av exempelvis belysning och temperatur."
+      ],
+      "hojdpunkter": [
+        "Egen entré",
+        "Stor uteplats (15 kvm) i soligt läge",
+        "Högt i tak",
+        "Smarthouse",
+        "Radhuskänsla"
+      ],
+      "medmaklare": "Niklas Möllenberg",
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/parkallen-31a-ml-obj26656_2082299569",
+      "hus": "parkallen-31a",
+      "ordning": 2,
+      "kallordning": 17,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Uteplats",
+        "Egen entré",
+        "Högt i tak"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/parkallen-31a/1.webp",
+          "typ": "foto",
+          "alt": "Uteplatsen i vinterskymning med snö, ljusslingor och utemöbler",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-31a/2.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med grå hörnsoffa",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-31a/3.webp",
+          "typ": "foto",
+          "alt": "Uteplatsen på sommaren med utemöbler och grönska",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-31a/4.webp",
+          "typ": "foto",
+          "alt": "Vitt kök med mörk bänkskiva och inbyggda vitvaror",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/parkallen-31a/planritning.webp",
+          "typ": "planritning",
+          "alt": "Planritning för Parkallén 31A",
+          "bredd": 567,
+          "hojd": 355
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2138917780",
+      "slug": "vintergaloppsgatan-41",
+      "titel": "Vintergaloppsgatan 41",
+      "tillagg": "Våning 6 av 6",
+      "gatuadress": "Vintergaloppsgatan 41",
+      "omrade": "Täby Park",
+      "status": "snart",
+      "boendeform": "Bostadsrätt",
+      "pris": 4295000,
+      "fran_pris": false,
+      "rum": 2,
+      "boarea": 61,
+      "biarea": null,
+      "tomt": null,
+      "avgift": 3856,
+      "avgift_kommentar": "Ingår förråd, sophantering, vatten och värme. Obligatoriskt tillägg för bredband/TV på 234 kr/mån.",
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Exklusiv tvåa högst upp i huset med solig balkong i väster! – Premiumboende i Täby Park!",
+      "beskrivning": [
+        "Välkommen till ett hem där stil, komfort och funktion möts i perfekt harmoni. Denna rymliga 2:a om 61 kvm bjuder på en solig balkong i västerläge med utsikt över den kommande parken – ett lugnt och insynsfritt läge som förlänger dina kvällar.",
+        "Bostaden präglas av ljus, rymd och genomtänkta materialval. Det eleganta mörka köket med modern touch är en riktig höjdpunkt. Energisnåla integrerade vitvaror, bänkskiva i elegant marmormönstrat utförande och gott om förvaring ger köket en modern och exklusiv känsla."
+      ],
+      "hojdpunkter": [
+        "Högst upp",
+        "Balkong i västerläge",
+        "Exklusiva materialval",
+        "Möjlig trea"
+      ],
+      "medmaklare": null,
+      "annonslank": "https://www.maklarringen.se/maklare/taby/bostadsratt/taby/taby/taby-park/vintergaloppsgatan-41-van-6-6-ml-obj26656_2138917780",
+      "hus": "vintergaloppsgatan-41",
+      "ordning": 7,
+      "kallordning": 18,
+      "visa_kalkyl": true,
+      "bildnotis": null,
+      "egenskaper": [
+        "Balkong",
+        "Högt upp"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/vintergaloppsgatan-41/1.webp",
+          "typ": "foto",
+          "alt": "Balkong med vid utsikt över träd och hus",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vintergaloppsgatan-41/2.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med matplats och öppen balkongdörr",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vintergaloppsgatan-41/3.webp",
+          "typ": "foto",
+          "alt": "Matplats och mörkt kök med takkrona i mässingsfärg",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/vintergaloppsgatan-41/4.webp",
+          "typ": "foto",
+          "alt": "Mörkt kök med marmormönstrad bänkskiva och matplats",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    },
+    {
+      "kall_id": "obj26656_2128536169",
+      "slug": "brf-lottingelund-1",
+      "titel": "Brf Löttingelund 1",
+      "tillagg": "Löttingelundsvägen 90 och 92, Vassvägen 1",
+      "gatuadress": null,
+      "omrade": "Löttingelund",
+      "status": "ny",
+      "boendeform": "Nybyggnadsprojekt",
+      "pris": null,
+      "fran_pris": false,
+      "rum": null,
+      "boarea": null,
+      "biarea": null,
+      "tomt": null,
+      "avgift": null,
+      "avgift_kommentar": null,
+      "drift": null,
+      "hyrkop": false,
+      "rubrik": "Välkommen till BRF Löttingelund 1 – Din drömbostad nära Rönningesjön!",
+      "beskrivning": [
+        "BRF Löttingelund 1 är ett modernt och hållbart bostadsprojekt beläget bara sekunder från den rofyllda Rönningesjön. Här erbjuds enastående möjligheter till naturnära boende med hög standard."
+      ],
+      "hojdpunkter": [
+        "IKEA-presentkort värde 50 000 kr",
+        "Sätt din egna tillträde när du vill",
+        "Ingen handpenning krävs",
+        "Flexibelt tillträde",
+        "Garage med laddstolpe under byggnaden",
+        "Modern design och hög kvalitet",
+        "Hållbar energiförsörjning genom solceller",
+        "Närhet till natur och Rönningesjön"
+      ],
+      "medmaklare": "Kais Ghedamsi",
+      "annonslank": "https://www.maklarringen.se/maklare/taby/projekt/taby/taby/lottingelund/brf-lottingelund-1-lottingelundsvagen-90-92-and-vassvagen-1-kg-obj26656_2128536169",
+      "hus": null,
+      "ordning": 5,
+      "kallordning": 19,
+      "visa_kalkyl": false,
+      "bildnotis": null,
+      "egenskaper": [
+        "Garage",
+        "Nära vatten"
+      ],
+      "bilder": [
+        {
+          "fil": "/bilder/hem/brf-lottingelund-1/1.webp",
+          "typ": "foto",
+          "alt": "Området vid Rönningesjön i vinterskymning",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/brf-lottingelund-1/2.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med hög takhöjd sett uppifrån",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/brf-lottingelund-1/3.webp",
+          "typ": "foto",
+          "alt": "Vardagsrum med ljus soffa och fönsterdörrar mot uteplatsen",
+          "bredd": 723,
+          "hojd": 478
+        },
+        {
+          "fil": "/bilder/hem/brf-lottingelund-1/4.webp",
+          "typ": "foto",
+          "alt": "Husen med träfasad och solceller på taken",
+          "bredd": 723,
+          "hojd": 478
+        }
+      ]
+    }
+  ]
+}
