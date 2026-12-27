@@ -13,7 +13,7 @@ const kopia = `${rot}.testversion/`
 const ut = `${rot}testversion`
 
 /** Det här kräver en server, eller gäller bara en sida som ska synas i sökmotorer. */
-const UTAN = ['app/api', 'app/admin', 'app/bilder', 'app/logga-in/bekrafta', 'app/robots.ts', 'app/sitemap.ts']
+const UTAN = ['app/api', 'app/admin', 'app/bilder', 'app/logga-in/bekrafta', 'app/svep/[kod]', 'app/avregistrera', 'app/hem/[slug]/kalender', 'app/robots.ts', 'app/sitemap.ts']
 const DELNINGSBILDER = ['app/opengraph-image.tsx', 'app/hem/[slug]/opengraph-image.tsx']
 
 await rm(kopia, { recursive: true, force: true })

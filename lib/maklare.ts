@@ -57,6 +57,9 @@ function lasTal(text: string, r: Tal): number | { fel: string } {
   return Math.round(n * 10) / 10
 }
 
+/** Läser ett tal ur ett formulär med samma regler som hemmets egna fält. Null när fältet är tomt. */
+export const tolkaTal = (k: 'rum' | 'boarea' | 'pris', text: string): number | null | { fel: string } => (text ? lasTal(text, REGLER[k]) : null)
+
 export const stada = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 export const stycken = (s: string) => s.split(/\r?\n\s*\n/).map(stada).filter(Boolean)

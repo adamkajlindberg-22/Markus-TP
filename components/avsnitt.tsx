@@ -1,11 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { beskrivDolt, rubrikForDolda, type Dolt } from '@/lib/ej-annonserade.ts'
 import { BOKA_VARDERING, BOOLI, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { MejlKnapp } from './Knappar'
 
 type Niva = { niva: 1 | 2 }
 
-export function Salja({ niva }: Niva) {
+/** Fler än så visas som ett antal, så att avsnittet inte blir en lång lista. */
+const MAX_DOLDA = 6
+
+export function Salja({ niva, dolda }: Niva & { dolda: Dolt[] }) {
   const Rubrik = `h${niva}` as const
   const Under = niva === 1 ? 'h2' : 'h3'
   return (
@@ -26,12 +30,19 @@ export function Salja({ niva }: Niva) {
         </div>
       </div>
       <div className="und" style={{ marginTop: 0 }}>
-        {/* Siffran 22 ska bekräftas av Markus före lansering, annars tas den bort. */}
-        <Under>22 hem i Täby Park som inte annonseras</Under>
-        <p>
-          Markus har fler hem än de du ser här, som ännu inte ligger ute öppet. Berätta vad du söker så kan han matcha dig
-          med dem.
-        </p>
+        <Under>{rubrikForDolda(dolda.length)}</Under>
+        {dolda.length > 0 ? (
+          <>
+            <ul className="dolda">
+              {dolda.slice(0, MAX_DOLDA).map((h) => (
+                <li key={h.id}>{beskrivDolt(h)}</li>
+              ))}
+            </ul>
+            <p>{dolda.length > MAX_DOLDA && `Och ${dolda.length - MAX_DOLDA} till. `}Säljarna har godkänt att de nämns här. Berätta vad du söker, så får du veta mer.</p>
+          </>
+        ) : (
+          <p>Skriv vad du letar efter, så vet Markus vad du väntar på när nya hem kommer in.</p>
+        )}
         <MejlKnapp sort="wish" linje>
           Beskriv vad du söker
         </MejlKnapp>

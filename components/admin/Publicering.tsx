@@ -45,6 +45,7 @@ export function Publicering({ hem, utanRum, bilder }: Props) {
             </Link>
           </li>
         )}
+        {!hem.syns && hem.status !== 'sald' && <li>De som bevakar får mejl tidigast 15 minuter efter att du publicerat. Döljer du hemmet innan dess skickas inget.</li>}
         {klar && osparat && !hem.syns && <li>Du har ändringar som inte är sparade. De följer inte med när du publicerar.</li>}
       </ul>
       <div className="row">

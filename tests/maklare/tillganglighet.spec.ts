@@ -15,7 +15,7 @@ test('alla sidor klarar WCAG 2.2 AA i ljust och mörkt läge och ryms på skärm
   await laddaUpp(page, [await telefonfoto('1.jpg', '#bfd4e6', 600, 400), await telefonfoto('2.jpg', '#5b1a2e', 600, 400)])
   await page.getByLabel('Rum på bild 1').selectOption('Kök')
   const bas = `/admin/hem/${h.id}`
-  for (const adress of ['/admin', '/admin/hem/ny', bas, `${bas}/bilder`, `${bas}/visningar`, `${bas}/forhandsgranska`, '/admin/anmalningar']) {
+  for (const adress of ['/admin', '/admin/hem/ny', bas, `${bas}/bilder`, `${bas}/visningar`, `${bas}/forhandsgranska`, '/admin/ej-annonserade', '/admin/anmalningar']) {
     await ga(page, adress)
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })

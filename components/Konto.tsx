@@ -5,6 +5,7 @@ import { beskriv, filtrera, omraden, tillUrl } from '@/lib/filter.ts'
 import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { hemSomPassar, type Profil } from '@/lib/passar.ts'
 import { EGENSKAPER } from '@/lib/smak.ts'
+import { Bevakningar } from './Bevakningar'
 import { Ikon } from './Ikon'
 import { MejlKnapp } from './Knappar'
 import { Mini } from './Kort'
@@ -76,8 +77,7 @@ export function Konto() {
                 ))
               ) : (
                 <p>
-                  Inget hem passar tillräckligt bra just nu. Skicka önskemålen till Markus, som även har hem som inte
-                  annonseras.
+                  Inget hem passar tillräckligt bra just nu. Skicka önskemålen till Markus, eller slå på mejl om nya hem här nedanför.
                 </p>
               )}
             </>
@@ -106,6 +106,7 @@ export function Konto() {
           ) : (
             <p>Filtrera bland hemmen och välj Spara sökningen, så hittar du tillbaka hit.</p>
           )}
+          {klar && <Bevakningar />}
           <h2 style={{ marginTop: 44 }}>Sparade hem</h2>
           <p>
             {sparade ? (

@@ -140,7 +140,11 @@ test('sidan läser hemmen med samma uppgifter som i datafilen', async () => {
     assert.deepEqual(h.beskrivning, kalla.beskrivning)
     assert.deepEqual(h.hojdpunkter, kalla.hojdpunkter)
     assert.deepEqual(h.egenskaper, kalla.egenskaper)
-    assert.deepEqual([...h.foton, ...(h.planritning ? [h.planritning] : [])], kalla.bilder)
+    const utanTillagg = h.foton.map(({ rum, punkt, ...bild }) => {
+      assert.deepEqual([rum, punkt], [null, null])
+      return bild
+    })
+    assert.deepEqual([...utanTillagg, ...(h.planritning ? [h.planritning] : [])], kalla.bilder)
     assert.equal(h.synkad, '2026-12-27')
   }
 })

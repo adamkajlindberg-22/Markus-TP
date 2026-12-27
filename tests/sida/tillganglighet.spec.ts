@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { baraDator, expect, ga, loggaIn, medMinne, nyEpost, test } from './stod.ts'
 
-const SIDOR = ['/', '/hem', '/hem/stationsvagen-12', '/kvarteret', '/svep', '/salja', '/om', '/sparat', '/konto', '/logga-in', '/logga-in/bekrafta?lank=x#eva@example.test', '/hem/finns-inte']
+const SIDOR = ['/', '/hem', '/hem/stationsvagen-12', '/kvarteret', '/svep', '/svep/finnsinterum', '/salja', '/om', '/sparat', '/konto', '/logga-in', '/logga-in/bekrafta?lank=x#eva@example.test', '/hem/finns-inte']
 const MINNE = {
   saved: ['stationsvagen-12', 'boulevarden-51'],
   cmp: ['stationsvagen-12', 'boulevarden-51'],

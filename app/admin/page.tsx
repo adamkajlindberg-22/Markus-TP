@@ -46,9 +46,14 @@ export default async function Adminsida() {
     <div className="pg adminsida">
       <h1>Dina hem</h1>
       <Saknade hem={hem.filter((h) => h.saknas)} />
-      <Link className="btn" href="/admin/hem/ny">
-        Lägg till ett hem
-      </Link>
+      <div className="row">
+        <Link className="btn" href="/admin/hem/ny">
+          Lägg till ett hem
+        </Link>
+        <Link className="btn line" href="/admin/ej-annonserade">
+          Hem som inte annonseras
+        </Link>
+      </div>
       <Hamtning hamtning={hamtning} senastLyckad={senastLyckad} />
       <Lista rubrik="Utkast" hem={hem.filter((h) => !h.syns)} />
       <Lista rubrik="Syns på sidan" hem={hem.filter((h) => h.syns && h.status !== 'sald')} />

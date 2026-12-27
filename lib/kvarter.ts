@@ -31,3 +31,6 @@ export const rubrikForHus = (hem: HemKort[]) => {
 export const utanHus = (hem: HemKort[]) => iKallordning(hem.filter((h) => h.omrade === KARTANS_OMRADE && !h.hus))
 
 export const utanforOmradet = (hem: HemKort[]) => iKallordning(hem.filter((h) => h.omrade !== KARTANS_OMRADE))
+
+/** Hem som har kommit sedan besökaren senast tittade på kartan. `sedda` är null första gången. */
+export const nySedanSist = (sedda: string[] | null, nu: string[]) => (sedda ? nu.filter((s) => !sedda.includes(s)) : [])

@@ -1,10 +1,12 @@
 import { after } from 'next/server'
 import { taBortFiler } from '@/lib/bildlager.ts'
 import { med } from '@/lib/databas.ts'
+import { raderaDolt, sparaDolt } from '@/lib/ej-annonserade-sql.ts'
+import { lasDolt } from '@/lib/ej-annonserade.ts'
 import { hamtaHem } from '@/lib/hamta.ts'
 import { arUuid, lasJson, svara } from '@/lib/http.ts'
 import {
-  foljKallan, laggTillHem, ordnaBilder, publicera, raderaAnmalan, raderaBild, raderaHem, sparaBild, sparaHem, sparaVisning,
+  foljKallan, laggTillHem, ordnaBilder, publicera, raderaAnmalan, raderaBild, raderaHem, sparaBild, sparaHem, sparaPunkt, sparaVisning,
   svaraOmSaknat, sattAnmalningsstatus, taBortVisning, type Anmalningsstatus, type Svar,
 } from '@/lib/maklare-sql.ts'
 import { FALT, RUM, lasFalt, lasVisning, type Formular, type Hemfalt } from '@/lib/maklare.ts'
@@ -24,6 +26,9 @@ const text = (v: unknown, hogst: number) => (typeof v === 'string' ? v.trim().sl
 /** Det som stod i formuläret innan mäklaren ändrade. Jämförs bara, så formatet behöver inte prövas närmare. */
 const lasFran = (v: unknown): Partial<Formular> =>
   Object.fromEntries(Object.entries(typeof v === 'object' && v ? v : {}).filter(([k]) => FALT.includes(k as keyof Hemfalt)))
+
+/** Uppdrag som inte gäller något som redan finns. */
+const UTAN_ID = ['nytt', 'hamta', 'dolt']
 
 /** Varje uppdrag kontrollerar sina egna uppgifter. Behörigheten prövas både här nedanför och i databasen. */
 const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Response>> = {
@@ -71,6 +76,12 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
     if (nytt.rum && !RUM.includes(nytt.rum)) return fel('Välj ett rum i listan.')
     return klart(await med((db) => sparaBild(db, vem, id, nytt)))
   },
+  async punkt(vem, { x, y }, id) {
+    const inom = (n: unknown): n is number => typeof n === 'number' && n >= 0 && n <= 100
+    const punkt = inom(x) && inom(y) ? { x, y } : null
+    if (!punkt && !(x === null && y === null)) return fel(RATTA)
+    return klart(await med((db) => sparaPunkt(db, vem, id, punkt)))
+  },
   async bildordning(vem, d, id) {
     const ids = Array.isArray(d.ids) && d.ids.length <= 200 && d.ids.every(arUuid) ? (d.ids as string[]) : null
     return ids ? klart(await med((db) => ordnaBilder(db, vem, id, ids))) : fel(RATTA)
@@ -87,6 +98,16 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
     const sparad = await med((db) => sparaVisning(db, vem, id, last.visning, visning))
     return sparad ? svara({ id: sparad }) : fel(RATTA, { fran: 'Det finns redan en visning som börjar då.' })
   },
+  /** Ett hem som inte annonseras. Utan id läggs ett nytt till. */
+  async dolt(vem, d) {
+    const last = lasDolt(d)
+    if ('fel' in last) return fel(RATTA, last.fel)
+    if (d.id !== undefined && !arUuid(d.id)) return fel('Fel format.')
+    const { id } = d
+    const sparat = await med((db) => sparaDolt(db, vem, last.dolt, id))
+    return sparat ? svara({ id: sparat }) : klart(false)
+  },
+  doltradera: async (vem, _, id) => klart(await med((db) => raderaDolt(db, vem, id))),
   visningradera: async (vem, _, id) => klart(await med((db) => taBortVisning(db, vem, id))),
   async anmalan(vem, d, id) {
     const status = (['ny', 'kontaktad', 'klar'] satisfies Anmalningsstatus[]).find((x) => x === d.status)
@@ -103,7 +124,7 @@ export async function POST(req: Request) {
     const vem = await kravMaklareApi()
     if (vem instanceof Response) return vem
     const gor = typeof data.gor === 'string' && Object.hasOwn(UPPDRAG, data.gor) ? data.gor : null
-    if (!gor || (gor !== 'nytt' && gor !== 'hamta' && !arUuid(data.id))) return fel('Fel format.')
+    if (!gor || (!UTAN_ID.includes(gor) && !arUuid(data.id))) return fel('Fel format.')
     const svar = await UPPDRAG[gor]!(vem, data, String(data.id))
     // En anmälan kan höra till en visning med begränsat antal platser, så även den påverkar sidan.
     if (svar.ok) visaAndringen()

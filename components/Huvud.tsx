@@ -28,7 +28,7 @@ export function Huvud() {
     <Link
       href={href}
       aria-current={har(href)}
-      className={adress === href || (href === '/hem' && adress.startsWith('/hem/')) ? 'on' : undefined}
+      className={adress === href || adress.startsWith(`${href}/`) ? 'on' : undefined}
     >
       <Ikon namn={ikon} />
       {text}
@@ -70,4 +70,4 @@ export function Huvud() {
 }
 
 /** Svepet fyller hela skärmen, så där visas ingen sidfot. */
-export const InteISvep = ({ children }: { children: ReactNode }) => (useAdress() === '/svep' ? null : children)
+export const InteISvep = ({ children }: { children: ReactNode }) => (/^\/svep(\/|$)/.test(useAdress()) ? null : children)

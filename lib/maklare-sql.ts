@@ -2,14 +2,14 @@ import type { Anmalningstyp } from './anmalan.ts'
 import { HEMKOLUMNER, iso, type Koppling } from './hem-sql.ts'
 import { FALT, PLANRITNING, altText, egenText, sammaFalt, skapaSlug, tillFormular, type Formular, type Hemfalt, type NyVisning } from './maklare.ts'
 import { som } from './som.ts'
-import type { Bild, Hem, Status } from './typer.ts'
+import type { Bild, Foto, Hem, Punkt, Status } from './typer.ts'
 
 /**
  * Allt som mäklaren gör körs som den inloggade användaren. Databasen släpper bara fram rollen agent,
  * så en vanlig användare får tomma svar eller ett nej, även om en kontroll i koden skulle saknas.
  */
 
-export type AdminBild = Bild & { id: string; rum: string | null }
+export type AdminBild = Foto & { id: string }
 export type AdminVisning = {
   id: string
   start: string
@@ -33,7 +33,8 @@ export const arAgent = (db: Koppling, id: string) =>
   som(db, id, async () => (await db.query('select intern.ar_agent() as ja')).rows[0].ja as boolean)
 
 const BILDER = `coalesce((
-  select json_agg(json_build_object('id', i.id, 'fil', i.fil, 'typ', i.typ, 'rum', i.rum, 'alt', i.alt_text, 'bredd', i.bredd, 'hojd', i.hojd)
+  select json_agg(json_build_object('id', i.id, 'fil', i.fil, 'typ', i.typ, 'rum', i.rum, 'alt', i.alt_text, 'bredd', i.bredd, 'hojd', i.hojd,
+    'punkt', case when i.plan_x is not null then json_build_object('x', i.plan_x, 'y', i.plan_y) end)
     order by i.typ, i.ordning)
   from listing_images i where i.listing_id = l.id), '[]')`
 
@@ -275,9 +276,21 @@ export const sparaBild = (db: Koppling, vem: string, id: string, nytt: { rum?: s
     await db.query(EGNA_BILDER, [hem, ['bilder']])
     await db.query(
       `update listing_images set rum = nullif($2, ''), alt_text = $3, typ = $4, ordning = case when $4 = $5 then $6::int
-         else (select coalesce(max(ordning), 0) + 1 from listing_images where listing_id = $7 and typ = $4) end where id = $1`,
+         else (select coalesce(max(ordning), 0) + 1 from listing_images where listing_id = $7 and typ = $4) end,
+         plan_x = case when $4 = 'foto' then plan_x end, plan_y = case when $4 = 'foto' then plan_y end where id = $1`,
       [id, rum, altText(rum, egen, titel), nyTyp, typ, ordning, hem],
     )
+    return true
+  })
+
+/** Var på planritningen fotot är taget. Null tar bort punkten. */
+export const sparaPunkt = (db: Koppling, vem: string, id: string, punkt: Punkt | null): Promise<boolean> =>
+  som(db, vem, async () => {
+    const { rows } = await db.query("update listing_images set plan_x = $2, plan_y = $3 where id = $1 and typ = 'foto' and (select intern.ar_agent()) returning listing_id", [
+      id, punkt?.x ?? null, punkt?.y ?? null,
+    ])
+    if (!rows[0]) return false
+    await db.query(EGNA_BILDER, [rows[0].listing_id, ['bilder']])
     return true
   })
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Salja } from '@/components/avsnitt'
 import { Omdomen } from '@/components/Bladdra'
+import { allaDolda } from '@/lib/hem-data.ts'
 
 export const metadata: Metadata = {
   title: 'Sälja hem i Täby',
@@ -8,10 +9,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/salja' },
 }
 
-export default function Saljsida() {
+export default async function Saljsida() {
   return (
     <>
-      <Salja niva={1} />
+      <Salja niva={1} dolda={await allaDolda()} />
       <Omdomen />
     </>
   )

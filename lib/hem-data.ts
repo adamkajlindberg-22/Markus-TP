@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { med } from './databas.ts'
+import { doldaHem } from './ej-annonserade-sql.ts'
 import { tillSalu } from './format.ts'
 import { lasHem, lasHus } from './hem-sql.ts'
 
@@ -11,6 +12,9 @@ const FRISKT = { revalidate: 300, tags: ['hem'] }
 /** Alla publicerade hem i Markus urval, även sålda. */
 export const allaHem = cache(unstable_cache(() => med(lasHem), ['hem'], FRISKT))
 export const allaHus = cache(unstable_cache(() => med(lasHus), ['hus'], FRISKT))
+
+/** Hem som inte annonseras, men som säljaren har godkänt att vi nämner. */
+export const allaDolda = cache(unstable_cache(() => med(doldaHem), ['dolda'], FRISKT))
 
 export const hemTillSalu = async () => (await allaHem()).filter(tillSalu)
 

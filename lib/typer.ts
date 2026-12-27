@@ -11,6 +11,14 @@ export type Bild = {
   hojd: number
 }
 
+/** Ett foto på hemmets sida. */
+export type Foto = Bild & {
+  rum: string | null
+  /** Var på planritningen fotot är taget, i procent från vänster och uppifrån. Mäklaren pekar ut det. */
+  punkt: Punkt | null
+}
+export type Punkt = { x: number; y: number }
+
 /** Det som behövs för att visa ett hem i listor, på kartan och i svepet. */
 export type HemKort = {
   slug: string
@@ -52,7 +60,7 @@ export type Hem = HemKort & {
   medmaklare: string | null
   visaKalkyl: boolean
   bildnotis: string | null
-  foton: Bild[]
+  foton: Foto[]
   planritning: Bild | null
   /** Tider som inte var slut när uppgifterna hämtades, tidigast först. */
   visningar: Visning[]

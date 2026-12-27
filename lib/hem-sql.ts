@@ -1,4 +1,4 @@
-import type { Bild, Hem, Hus } from './typer.ts'
+import type { Bild, Foto, Hem, Hus } from './typer.ts'
 
 /** Det som behövs av en databaskoppling. Både pg.Client och en lånad koppling ur en pool passar. */
 export type Koppling = { query(sql: string, varden?: unknown[]): Promise<{ rows: any[] }> }
@@ -7,7 +7,7 @@ export type Koppling = { query(sql: string, varden?: unknown[]): Promise<{ rows:
  * Läser med samma behörighet som en besökare. Då är det databasen som avgör vad som är
  * publicerat, och en miss i koden kan inte visa ett opublicerat hem.
  */
-async function somBesokare<T>(db: Koppling, sql: string): Promise<T[]> {
+export async function somBesokare<T>(db: Koppling, sql: string): Promise<T[]> {
   await db.query('begin read only')
   try {
     await db.query('set local role anon')
@@ -39,7 +39,8 @@ const HEM_SQL = `
       from viewings v where v.listing_id = l.id and v.slut > now()
     ), '[]') as visningar,
     coalesce((
-      select json_agg(json_build_object('fil', i.fil, 'typ', i.typ, 'alt', i.alt_text, 'bredd', i.bredd, 'hojd', i.hojd)
+      select json_agg(json_build_object('fil', i.fil, 'typ', i.typ, 'alt', i.alt_text, 'bredd', i.bredd, 'hojd', i.hojd, 'rum', i.rum,
+        'punkt', case when i.plan_x is not null then json_build_object('x', i.plan_x, 'y', i.plan_y) end)
         order by i.typ, i.ordning)
       from listing_images i where i.listing_id = l.id
     ), '[]') as bilder
@@ -51,12 +52,15 @@ const HUS_SQL = `
   select slug, form, nal_x as "nalX", nal_y as "nalY", lage_ungefarligt as "lageUngefarligt"
   from buildings order by ordning`
 
+/** Bara fotona på hemmets egen sida behöver rummet och punkten på planritningen. */
+const baraBild = (b: Bild | Foto | null): Bild | null => b && { fil: b.fil, typ: b.typ, alt: b.alt, bredd: b.bredd, hojd: b.hojd }
+
 export async function lasHem(db: Koppling): Promise<Hem[]> {
-  const rader = await somBesokare<Omit<Hem, 'foton' | 'planritning' | 'bild'> & { bilder: Bild[] }>(db, HEM_SQL)
+  const rader = await somBesokare<Omit<Hem, 'foton' | 'planritning' | 'bild'> & { bilder: (Bild | Foto)[] }>(db, HEM_SQL)
   return rader.map(({ bilder, ...h }) => {
-    const foton = bilder.filter((b) => b.typ === 'foto')
-    const planritning = bilder.find((b) => b.typ === 'planritning') ?? null
-    return { ...h, foton, planritning, bild: foton[0] ?? planritning }
+    const foton = bilder.filter((b): b is Foto => b.typ === 'foto')
+    const planritning = baraBild(bilder.find((b) => b.typ === 'planritning') ?? null)
+    return { ...h, foton, planritning, bild: baraBild(foton[0] ?? planritning) }
   })
 }
 

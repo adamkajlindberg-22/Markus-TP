@@ -11,7 +11,7 @@ import { Kalkyl } from './Kalkyl'
 import { MejlKnapp, SparaKnapp } from './Knappar'
 import { Visningstider } from './Visningstider'
 
-const fakta = (h: Hem) =>
+export const fakta = (h: Hem) =>
   [
     ['Boendeform', h.boendeform],
     ['Status', STATUS[h.status] + (h.hyrkop ? ', möjligt som hyrköp' : '')],
@@ -38,7 +38,7 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
   const salt = !tillSalu(h)
   return (
     <>
-      {bilder.length > 0 && <Bildspel namn={namn(h)} bilder={bilder} />}
+      {bilder.length > 0 && <Bildspel namn={namn(h)} bilder={bilder} plan={h.planritning} />}
       <div className="det">
         <div className="bd">
           <h1 style={{ '--ord': Math.max(...h.titel.split(' ').map((ord) => ord.length)) } as React.CSSProperties}>{h.titel}</h1>
@@ -107,11 +107,14 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
             <MejlKnapp sort="wish">Beskriv vad du söker</MejlKnapp>
           ) : (
             <>
-              <Visningstider visningar={h.visningar} />
+              <Visningstider visningar={h.visningar} kalender={`/hem/${h.slug}/kalender`} />
               <MejlKnapp sort="hem" hem={kort} visningar={h.visningar}>
                 {knappForHem(h, h.visningar)}
               </MejlKnapp>
               <SparaKnapp slug={h.slug} />
+              <Link className="link" prefetch={false} href={`/hem/${h.slug}/skriv-ut`}>
+                Skriv ut inför visningen
+              </Link>
             </>
           )}
           {h.hus && !salt && (

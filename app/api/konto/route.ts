@@ -1,3 +1,4 @@
+import { bevakningar } from '@/lib/bevakning-sql.ts'
 import { med } from '@/lib/databas.ts'
 import { flytta, spara } from '@/lib/konto-sql.ts'
 import { lasAndringar, lasKontominne } from '@/lib/konto.ts'
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
       : { minne: await med((db) => spara(db, vem.id, lista)), behollKontots: false }
     await markeraInloggad(vem.id)
     // Bara så att kontosidan kan visa en länk. Behörigheten prövas på nytt i /admin.
-    return svara({ ...vem, ...svar, maklare: await med((db) => arAgent(db, vem.id)) })
+    return svara({ ...vem, ...svar, maklare: await med((db) => arAgent(db, vem.id)), bevakar: await med((db) => bevakningar(db, vem.id)) })
   } catch (fel) {
     if (saknarAnvandare(fel)) return kontotFinnsInte()
     console.error('Kontot gick inte att spara', fel)

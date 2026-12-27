@@ -1,9 +1,9 @@
 'use client'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tillSalu } from '@/lib/format.ts'
-import { mejl, type Mejlsort, type Utkast } from '@/lib/mejl.ts'
+import { mejl, type Arende, type Mejlsort, type Utkast } from '@/lib/mejl.ts'
 import { smak } from '@/lib/smak.ts'
-import type { HemKort, Visning } from '@/lib/typer.ts'
+import type { HemKort } from '@/lib/typer.ts'
 import { Anmalningsruta } from './Anmalningsruta'
 import { borjaSynka, useMinne } from './minnet'
 
@@ -13,7 +13,7 @@ type Sajt = {
   /** Hemmen med de här adresserna, även sålda. Hem som inte finns kvar hoppas över. */
   valj: (slugs: string[]) => HemKort[]
   /** Öppnar formuläret till Markus med ett färdigt utkast. */
-  skriv: (sort: Mejlsort, hem?: HemKort, visningar?: Visning[]) => void
+  skriv: (sort: Mejlsort, arende?: Arende) => void
   /** Kort besked längst ned på skärmen. */
   visa: (text: string) => void
 }
@@ -46,11 +46,10 @@ export function SajtProvider({ hem, children }: { hem: HemKort[]; children: Reac
       hem: hem.filter(tillSalu),
       valj,
       visa,
-      skriv: (sort, h, visningar) =>
+      skriv: (sort, arende) =>
         setUtkast(
           mejl(sort, {
-            hem: h,
-            visningar,
+            ...arende,
             profil: minne.prof,
             sparade: valj(minne.saved),
             smak: smak(valj(minne.liked), valj(minne.nope)),

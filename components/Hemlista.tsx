@@ -108,7 +108,7 @@ export function Hemlista() {
               className="link"
               onClick={() => {
                 andra((m) => sparaSokning(m, filter))
-                visa('Sökningen finns i Mitt konto')
+                visa('Sparad. Under Mitt konto kan du få mejl om nya hem.')
               }}
             >
               Spara sökningen
@@ -128,7 +128,7 @@ export function Hemlista() {
       ) : (
         <div className="empty">
           <h2>Inget hem passar just nu</h2>
-          <p>Ta bort ett filter, eller låt Markus leta åt dig. Han har även hem som inte annonseras.</p>
+          <p>Ta bort ett filter, eller spara sökningen och välj under Mitt konto att få mejl när något nytt passar.</p>
           <div className="row">
             <button type="button" className="btn" onClick={rensa}>
               Rensa filter

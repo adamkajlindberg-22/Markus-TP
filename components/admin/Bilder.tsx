@@ -8,6 +8,7 @@ import { Ikon } from '../Ikon'
 import { SakerKnapp } from '../SakerKnapp'
 import { useSajt } from '../Sajt'
 import { useUtkast } from '../maklarutkast'
+import { Punkt } from './Punkt'
 import { skicka, useUppdrag } from './uppdrag'
 
 /** Så nära skärmens kant, i pixlar, som listan börjar rulla när man drar en bild. */
@@ -175,7 +176,7 @@ export function Bilder({ hem }: { hem: Pick<AdminHem, 'id' | 'titel' | 'bilder'>
         <ol className={drar ? 'bilder drar' : 'bilder'} ref={lista} aria-label="Foton i ordning">
           {ordnade.map((id, i) => (
             <li key={id} data-id={id} className={drar?.id === id ? 'drag' : undefined} style={{ order: visad.indexOf(id) }}>
-              <Rad bild={foton.find((b) => b.id === id)!} titel={hem.titel} nr={visad.indexOf(id) + 1}>
+              <Rad bild={foton.find((b) => b.id === id)!} titel={hem.titel} nr={visad.indexOf(id) + 1} plan={planritningar[0]}>
                 <span className="grepp" aria-hidden="true" onPointerDown={(e) => borjaDra(e, id)}>
                   <Ikon namn="grepp" />
                 </span>
@@ -207,7 +208,9 @@ export function Bilder({ hem }: { hem: Pick<AdminHem, 'id' | 'titel' | 'bilder'>
   )
 }
 
-function Rad({ bild, titel, nr, children }: { bild: AdminBild; titel: string; nr?: number; children?: React.ReactNode }) {
+type RadProps = { bild: AdminBild; titel: string; nr?: number; /** Ritningen där fotots plats kan pekas ut. */ plan?: AdminBild; children?: React.ReactNode }
+
+function Rad({ bild, titel, nr, plan, children }: RadProps) {
   const { utfor } = useUppdrag()
   const [utkast, setUtkast] = useUtkast<{ egen: string }>(`bild:${bild.id}`)
   // Det nyss sparade visas tills sidans uppgifter har hämtats på nytt. Annars gäller alltid serverns uppgifter,
@@ -286,6 +289,7 @@ function Rad({ bild, titel, nr, children }: { bild: AdminBild; titel: string; nr
           </button>
         )}
         {!bild.alt && <p className="fel">Visas inte på sidan än</p>}
+        {nr && plan && <Punkt bild={bild} plan={plan} nr={nr} />}
       </div>
       <div className="bknappar">
         {children}

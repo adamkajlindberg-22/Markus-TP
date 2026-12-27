@@ -5,8 +5,10 @@ import type { Profil } from './passar.ts'
 import type { Smak } from './smak.ts'
 import type { HemKort, Visning } from './typer.ts'
 
-export type Mejlsort = 'hem' | 'sell' | 'wish' | 'lista' | 'hej'
-export type Mejlunderlag = { hem?: HemKort; visningar?: Visning[]; sparade?: HemKort[]; profil?: Profil | null; smak?: Smak | null }
+export type Mejlsort = 'hem' | 'sell' | 'wish' | 'lista' | 'tillsammans' | 'hej'
+/** Det som knappen vet om ärendet. */
+export type Arende = { hem?: HemKort; visningar?: Visning[]; /** Hemmen som två personer gillar. */ gemensamma?: HemKort[] }
+export type Mejlunderlag = Arende & { sparade?: HemKort[]; profil?: Profil | null; smak?: Smak | null }
 
 const harVisning = (h: HemKort, visningar: Visning[]) => h.status === 'salu' || visningar.length > 0
 
@@ -74,6 +76,16 @@ export function mejl(sort: Mejlsort, u: Mejlunderlag): Utkast {
       text: `Hej Markus!\n\nDe här hemmen har jag fastnat för:\n\n${(u.sparade ?? []).map((x) => `${namn(x)}, ${storlekEllerForm(x)}`).join('\n')}\n\nBerätta gärna mer om dem.`,
       typ: 'intresse',
       hem: null,
+    }
+  }
+  if (sort === 'tillsammans') {
+    const hem = u.gemensamma ?? []
+    return {
+      rubrik: 'Boka visning tillsammans',
+      amne: 'Visning tillsammans',
+      text: `Hej Markus!\n\nVi är två som har svept bland dina hem och gillar samma:\n\n${hem.map((x) => `${namn(x)}, ${storlekEllerForm(x)}`).join('\n')}\n\nNär kan vi komma på visning?`,
+      typ: 'visning',
+      hem: hem.length === 1 ? hem[0]!.slug : null,
     }
   }
   return { rubrik: 'Skriv till Markus', amne: 'Hej från din hemsida', text: '', typ: 'fraga', hem: null }

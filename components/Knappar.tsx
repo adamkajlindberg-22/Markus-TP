@@ -1,9 +1,9 @@
 'use client'
 import type { ReactNode } from 'react'
 import { namn } from '@/lib/format.ts'
-import type { Mejlsort } from '@/lib/mejl.ts'
+import type { Arende, Mejlsort } from '@/lib/mejl.ts'
 import { satSparat } from '@/lib/minne.ts'
-import type { HemKort, Visning } from '@/lib/typer.ts'
+import type { HemKort } from '@/lib/typer.ts'
 import { Ikon } from './Ikon'
 import { andra, useMinne } from './minnet'
 import { useSajt } from './Sajt'
@@ -36,12 +36,12 @@ export function SparaKnapp({ slug }: { slug: string }) {
   )
 }
 
-type MejlProps = { sort: Mejlsort; hem?: HemKort; visningar?: Visning[]; linje?: boolean; children: ReactNode }
+type MejlProps = Arende & { sort: Mejlsort; linje?: boolean; children: ReactNode }
 
-export function MejlKnapp({ sort, hem, visningar, linje, children }: MejlProps) {
+export function MejlKnapp({ sort, linje, children, ...arende }: MejlProps) {
   const { skriv } = useSajt()
   return (
-    <button type="button" className={linje ? 'btn line' : 'btn'} onClick={() => skriv(sort, hem, visningar)}>
+    <button type="button" className={linje ? 'btn line' : 'btn'} onClick={() => skriv(sort, arende)}>
       {children}
     </button>
   )

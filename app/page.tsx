@@ -6,7 +6,7 @@ import { Omdomen } from '@/components/Bladdra'
 import { GamlaLankar } from '@/components/GamlaLankar'
 import { Rutnat } from '@/components/Kort'
 import { Kvarteret } from '@/components/Kvarteret'
-import { hemTillSalu, allaHus } from '@/lib/hem-data.ts'
+import { allaDolda, allaHus, hemTillSalu } from '@/lib/hem-data.ts'
 import { tillKort } from '@/lib/kort.ts'
 import { BAS } from '@/lib/testversion.ts'
 
@@ -25,7 +25,7 @@ const startbild = getImageProps({
 }).props
 
 export default async function Startsida() {
-  const [hem, hus] = await Promise.all([hemTillSalu(), allaHus()])
+  const [hem, hus, dolda] = await Promise.all([hemTillSalu(), allaHus(), allaDolda()])
   return (
     <>
       <GamlaLankar />
@@ -83,7 +83,7 @@ export default async function Startsida() {
 
       <Kvarteret hus={hus} niva={2} />
       <Svepreklam />
-      <Salja niva={2} />
+      <Salja niva={2} dolda={dolda} />
       <OmMarkus niva={2} />
       <Omdomen />
     </>

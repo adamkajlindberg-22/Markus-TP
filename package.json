@@ -22,6 +22,7 @@
     "maklare": "node scripts/maklare.ts",
     "testversion": "node scripts/testversion.ts",
     "anmalningar:skicka": "node scripts/skicka-anmalningar.ts",
+    "bevakningar:skicka": "node --conditions=react-server scripts/skicka-bevakningar.ts",
     "test": "npm run test:regler && npm run test:db && npm run test:sida",
     "test:regler": "node --test \"tests/regler/*.test.ts\"",
     "test:db": "node --test \"tests/db/*.test.ts\"",

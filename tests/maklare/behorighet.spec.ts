@@ -1,6 +1,6 @@
 import { expect, ga, loggaInSomVanlig, test, direkt, telefonfoto } from './stod.ts'
 
-const SIDOR = ['/admin', '/admin/anmalningar', '/admin/hem/ny']
+const SIDOR = ['/admin', '/admin/anmalningar', '/admin/hem/ny', '/admin/ej-annonserade']
 
 test('utloggade och vanliga användare får veta att sidan inte finns', async ({ v }) => {
   const { id, titel } = await v.nyttHem()

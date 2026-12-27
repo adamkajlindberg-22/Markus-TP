@@ -127,6 +127,9 @@ const UPPGIFTER_SQL = `
       from swipes s join listings l on l.id = s.listing_id), '[]') as svep,
     coalesce((select json_agg(json_build_object('filter', filter, 'bevakning', bevakning, 'sparad', skapad) order by skapad)
       from saved_searches), '[]') as "sparadeSokningar",
+    exists (select from profiles where bevaka_smak_fran is not null) as "bevakarSmak",
+    coalesce((select json_agg(json_build_object('hem', l.titel, 'adress', l.slug, 'skickad', m.skickad) order by m.skickad)
+      from watch_mails m join listings l on l.id = m.listing_id), '[]') as bevakningsmejl,
     coalesce((select json_agg(a) from intern.mina_anmalningar() a), '[]') as "meddelandenTillMarkus"`
 
 /** Allt som finns sparat om användaren, för nedladdning. */
