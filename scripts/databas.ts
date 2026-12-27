@@ -123,7 +123,9 @@ export async function importera(db: Client, { hem, hus }: Datafiler) {
       if (!rows[0]) continue
       const { id, egna } = rows[0] as { id: string; egna: string[] }
 
-      if (!egna.includes('bilder')) {
+      // Har hemmet fått bilder i den egna lagringen är de bättre än filens små.
+      const { rows: stora } = await db.query("select from public.listing_images where listing_id = $1 and fil like '/bilder/egna/%' limit 1", [id])
+      if (!egna.includes('bilder') && !stora.length) {
         await db.query('delete from public.listing_images where listing_id = $1', [id])
         const raknare = { foto: 0, planritning: 0 }
         for (const b of h.bilder) {
