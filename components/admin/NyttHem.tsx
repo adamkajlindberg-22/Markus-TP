@@ -3,15 +3,21 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
 import { STATUS } from '@/lib/format.ts'
 import { BOENDEFORMER, lasFalt, type Fel, type Hemfalt } from '@/lib/maklare.ts'
+import { useFannsUtkast, useUtkast } from '../maklarutkast'
 import { Textfalt, Valfalt } from './falt'
+import { Kvar } from './Kvar'
 import { useUppdrag } from './uppdrag'
 
 const ORDNING = ['titel', 'omrade', 'boendeform', 'status'] as const
+const TOMT = { titel: '', omrade: '', boendeform: '', status: 'snart' }
 
 export function NyttHem({ omraden }: { omraden: string[] }) {
   const router = useRouter()
   const { utfor } = useUppdrag()
   const formular = useRef<HTMLFormElement>(null)
+  const [utkast, setUtkast] = useUtkast<typeof TOMT>('nytt')
+  const fannsUtkast = useFannsUtkast(Object.keys(utkast).length > 0)
+  const varden = { ...TOMT, ...utkast }
   const [fel, setFel] = useState<Fel<keyof Hemfalt>>({})
   const [strul, setStrul] = useState('')
   const [sparar, setSparar] = useState(false)
@@ -22,32 +28,46 @@ export function NyttHem({ omraden }: { omraden: string[] }) {
     if (forsta) formular.current?.querySelector<HTMLElement>(`[name=${forsta}]`)?.focus()
   }
 
-  async function lagg(e: FormEvent<HTMLFormElement>) {
+  async function lagg(e: FormEvent) {
     e.preventDefault()
     if (sparar) return
     setStrul('')
-    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-    const last = lasFalt(data)
+    const last = lasFalt(varden)
     if ('fel' in last) return visaFel(last.fel)
     setSparar(true)
-    const svar = await utfor({ gor: 'nytt', ...data }, { tyst: true })
-    if (svar.ok) return router.push(`/admin/hem/${svar.id}`)
+    const svar = await utfor({ gor: 'nytt', ...varden }, { tyst: true })
+    if (svar.ok) {
+      setUtkast({})
+      return router.push(`/admin/hem/${svar.id}`)
+    }
     setSparar(false)
     setStrul(svar.fel)
     if (svar.falt) visaFel(svar.falt)
   }
 
+  const satt = (k: keyof typeof TOMT) => ({
+    namn: k,
+    value: varden[k],
+    fel: fel[k],
+    onChange: (e: { target: { value: string } }) => {
+      const { value } = e.target
+      setUtkast((u) => ({ ...u, [k]: value }))
+      setFel(({ [k]: _, ...kvar }) => kvar)
+    },
+  })
+
   return (
     <form className="frm" ref={formular} noValidate onSubmit={lagg}>
-      <Textfalt etikett="Adress eller namn" namn="titel" hel fel={fel.titel} />
-      <Textfalt etikett="Område" namn="omrade" list="omraden" fel={fel.omrade} />
+      {fannsUtkast && <Kvar borjaOm={() => setUtkast({})} />}
+      <Textfalt etikett="Adress eller namn" hel {...satt('titel')} />
+      <Textfalt etikett="Område" list="omraden" {...satt('omrade')} />
       <datalist id="omraden">
         {omraden.map((o) => (
           <option key={o} value={o} />
         ))}
       </datalist>
-      <Valfalt etikett="Boendeform" namn="boendeform" val={[['', 'Välj'], ...BOENDEFORMER.map((x) => [x, x] as const)]} fel={fel.boendeform} />
-      <Valfalt etikett="Status" namn="status" defaultValue="snart" val={Object.entries(STATUS).filter(([k]) => k !== 'sald')} fel={fel.status} />
+      <Valfalt etikett="Boendeform" val={[['', 'Välj'], ...BOENDEFORMER.map((x) => [x, x] as const)]} {...satt('boendeform')} />
+      <Valfalt etikett="Status" val={Object.entries(STATUS).filter(([k]) => k !== 'sald')} {...satt('status')} />
       {strul && (
         <p className="strul full" role="alert">
           {strul}

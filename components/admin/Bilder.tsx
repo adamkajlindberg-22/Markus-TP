@@ -2,11 +2,12 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as Pekare } from 'react'
 import type { AdminBild, AdminHem } from '@/lib/maklare-sql.ts'
-import { RUM, altText } from '@/lib/maklare.ts'
+import { RUM, altText, egenText } from '@/lib/maklare.ts'
 import { infor } from '@/lib/telefonbild.ts'
 import { Ikon } from '../Ikon'
 import { SakerKnapp } from '../SakerKnapp'
 import { useSajt } from '../Sajt'
+import { useUtkast } from '../maklarutkast'
 import { skicka, useUppdrag } from './uppdrag'
 
 /** Så nära skärmens kant, i pixlar, som listan börjar rulla när man drar en bild. */
@@ -208,16 +209,39 @@ export function Bilder({ hem }: { hem: Pick<AdminHem, 'id' | 'titel' | 'bilder'>
 
 function Rad({ bild, titel, nr, children }: { bild: AdminBild; titel: string; nr?: number; children?: React.ReactNode }) {
   const { utfor } = useUppdrag()
-  // Beskrivningen som följer av rummet visas inte som egen text, så att den byts när rummet byts.
-  const egen = RUM.some((r) => altText(r, '', titel) === bild.alt) ? '' : bild.alt
-  const [text, setText] = useState(egen)
-  const [rum, setRum] = useState(bild.rum ?? '')
+  const [utkast, setUtkast] = useUtkast<{ egen: string }>(`bild:${bild.id}`)
+  // Det nyss sparade visas tills sidans uppgifter har hämtats på nytt. Annars gäller alltid serverns uppgifter,
+  // så att en sida som stått öppen länge visar det som har sparats på en annan enhet.
+  const [sparat, setSparat] = useState<{ fore: AdminBild; rum?: string; egen?: string } | null>(null)
+  const nyss = sparat?.fore === bild ? sparat : null
+  const rum = nyss?.rum ?? bild.rum ?? ''
+  const egen = nyss?.egen ?? egenText(bild.alt, titel)
+  const text = utkast.egen ?? egen
+  const osparad = text.trim() !== egen
+  const sparar = useRef(false)
   const vilken = nr ? `Bild ${nr}` : 'Planritning'
 
-  async function spara(nyttRum: string, nyText: string) {
-    const alt = altText(nyttRum, nyText, titel)
-    if (alt === bild.alt && nyttRum === (bild.rum ?? '')) return
-    await utfor({ gor: 'bild', id: bild.id, rum: nyttRum, egen: nyText }, { klart: alt ? 'Sparat' : 'Skriv vad bilden visar, så syns den på sidan' })
+  /** Bara det som har ändrats skickas, så att rummet och beskrivningen aldrig skriver över varandra. */
+  const spara = (nytt: { rum?: string; egen?: string }) =>
+    utfor(
+      { gor: 'bild', id: bild.id, ...nytt },
+      { klart: altText(nytt.rum ?? rum, nytt.egen ?? egen, titel) ? 'Sparat' : 'Skriv vad bilden visar, så syns den på sidan' },
+    )
+
+  async function bytRum(nytt: string) {
+    setSparat({ ...nyss, fore: bild, rum: nytt })
+    if (!(await spara({ rum: nytt })).ok) setSparat(null)
+  }
+
+  async function sparaText() {
+    if (!osparad) return setUtkast({})
+    if (sparar.current) return
+    sparar.current = true
+    const svar = await spara({ egen: text })
+    sparar.current = false
+    if (!svar.ok) return
+    setSparat({ ...nyss, fore: bild, egen: text.trim() })
+    setUtkast((u) => (u.egen === text ? {} : u))
   }
 
   return (
@@ -233,10 +257,7 @@ function Rad({ bild, titel, nr, children }: { bild: AdminBild; titel: string; nr
           </span>
           <select
             value={rum}
-            onChange={(e) => {
-              setRum(e.target.value)
-              void spara(e.target.value, text)
-            }}
+            onChange={(e) => bytRum(e.target.value)}
           >
             <option value="">{bild.alt ? 'Inget valt' : 'Välj rum'}</option>
             {RUM.map((r) => (
@@ -254,11 +275,16 @@ function Rad({ bild, titel, nr, children }: { bild: AdminBild; titel: string; nr
             maxLength={300}
             value={text}
             placeholder={altText(rum, '', titel) || 'Vad visar bilden?'}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={() => spara(rum, text)}
+            onChange={(e) => setUtkast({ egen: e.target.value })}
+            onBlur={sparaText}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
         </label>
+        {osparad && (
+          <button type="button" className="link" onClick={sparaText}>
+            Spara beskrivningen<span className="sr"> av {vilken.toLowerCase()}</span>
+          </button>
+        )}
         {!bild.alt && <p className="fel">Visas inte på sidan än</p>}
       </div>
       <div className="bknappar">

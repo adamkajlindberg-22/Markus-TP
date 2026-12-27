@@ -2,12 +2,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { STATUS } from '@/lib/format.ts'
 import type { AdminHem, Forslag } from '@/lib/maklare-sql.ts'
+import { efterSparat, krockar, skriv, utan, type Hemutkast } from '@/lib/hemutkast.ts'
 import { BOENDEFORMER, FALT, andradeFalt, lasFalt, tillFormular, type Fel, type Formular, type Hemfalt } from '@/lib/maklare.ts'
 import { EGENSKAPER } from '@/lib/smak.ts'
 import { useKlar } from '../lagring'
 import { Textfalt, Textruta, Valfalt } from './falt'
 import { useUppdrag } from './uppdrag'
-import { useUtkast } from '../maklarutkast'
+import { useFannsUtkast, useUtkast } from '../maklarutkast'
 
 type Textnyckel = { [K in keyof Formular]: Formular[K] extends string ? K : never }[keyof Formular]
 type Janyckel = { [K in keyof Formular]: Formular[K] extends boolean ? K : never }[keyof Formular]
@@ -15,30 +16,35 @@ type Janyckel = { [K in keyof Formular]: Formular[K] extends boolean ? K : never
 export function Uppgifter({ hem, forslag }: { hem: AdminHem; forslag: Forslag }) {
   const { utfor } = useUppdrag()
   const formular = useRef<HTMLFormElement>(null)
-  const [utkast, setUtkast] = useUtkast(hem.id)
+  const [utkast, setUtkast] = useUtkast<Hemutkast>(hem.id)
   const [fel, setFel] = useState<Fel<keyof Hemfalt>>({})
   const [strul, setStrul] = useState('')
   const [sparar, setSparar] = useState(false)
   // Det nyss sparade visas tills sidans uppgifter har hämtats på nytt, annars blinkar det gamla till.
   const [sparat, setSparat] = useState<{ fore: AdminHem; falt: Partial<Formular> } | null>(null)
   const klar = useKlar()
-  // Utkastet går att läsa först i webbläsaren. Här sparas om det fanns något där när sidan öppnades.
-  const [fannsUtkast, setFannsUtkast] = useState<boolean | null>(null)
-  if (klar && fannsUtkast === null) setFannsUtkast(Object.keys(utkast).length > 0)
 
   const franServern = { ...tillFormular(hem), ...(sparat?.fore === hem ? sparat.falt : {}) }
-  const varden: Formular = { ...franServern, ...utkast }
+  const varden: Formular = { ...franServern, ...utkast.falt }
   const andrat = andradeFalt(franServern, varden)
   const antal = Object.keys(andrat).length
+  const fannsUtkast = useFannsUtkast(antal > 0)
+  const krock = krockar(utkast, franServern)
 
   const satt = <K extends keyof Formular>(k: K, v: Formular[K]) => {
-    setUtkast(andradeFalt(franServern, { ...varden, [k]: v }))
+    setUtkast((u) => skriv(u, franServern, k, v))
     setFel(({ [k]: _, ...kvar }) => kvar as typeof fel)
+  }
+  /** Fältet hamnar mitt på skärmen, så att den fasta sparraden inte ligger över det. */
+  const gaTill = (k: keyof Hemfalt | undefined) => {
+    const falt = k && formular.current?.querySelector<HTMLElement>(`[name=${k}]`)
+    if (!falt) return
+    falt.focus({ preventScroll: true })
+    falt.scrollIntoView({ block: 'center' })
   }
   const visaFel = (nya: Fel<keyof Hemfalt>) => {
     setFel(nya)
-    const forsta = FALT.find((k) => nya[k])
-    if (forsta) formular.current?.querySelector<HTMLElement>(`[name=${forsta}]`)?.focus()
+    gaTill(FALT.find((k) => nya[k]))
   }
 
   async function spara(e: FormEvent) {
@@ -49,18 +55,44 @@ export function Uppgifter({ hem, forslag }: { hem: AdminHem; forslag: Forslag })
     if ('fel' in last) return visaFel(last.fel)
     setSparar(true)
     const svar = await utfor(
-      { gor: 'spara', id: hem.id, falt: andrat },
+      { gor: 'spara', id: hem.id, falt: andrat, fran: Object.fromEntries(FALT.filter((k) => k in andrat).map((k) => [k, franServern[k]])) },
       { klart: hem.syns ? 'Sparat. Ändringen syns på sidan.' : 'Sparat', tyst: true },
     )
     setSparar(false)
     if (!svar.ok) {
-      setStrul(svar.fel)
+      // Vid en krock hämtas sidans uppgifter om, och då visar fälten själva vad som har ändrats.
+      if (!svar.krock) setStrul(svar.fel)
       if (svar.falt) visaFel(svar.falt)
       return
     }
     setSparat({ fore: hem, falt: { ...(sparat?.fore === hem ? sparat.falt : {}), ...andrat } })
-    setUtkast({})
+    setUtkast((u) => efterSparat(u, andrat))
   }
+
+  const lasbart = (k: keyof Hemfalt) => {
+    const v = franServern[k]
+    if (k === 'status') return STATUS[hem.status]
+    if (k === 'hus') return forslag.hus.find((h) => h.slug === v)?.namn ?? 'Inte på kartan'
+    const text = Array.isArray(v) ? v.join(', ') : String(v)
+    return text.length > 200 ? `${text.slice(0, 200).trimEnd()} …` : text
+  }
+  /** Visar det som en annan enhet eller en hämtning har sparat i ett fält som mäklaren också har skrivit i. */
+  const nyare = (k: keyof Hemfalt) =>
+    krock.includes(k) ? (
+      <span className="nyare">
+        {lasbart(k) ? `Sparat efter att du började skriva: ”${lasbart(k)}”` : 'Fältet har tömts efter att du började skriva.'}{' '}
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setUtkast((u) => utan(u, k))
+            gaTill(k)
+          }}
+        >
+          Använd det sparade
+        </button>
+      </span>
+    ) : undefined
 
   /** Säger när mäklarens egen uppgift gäller före Mäklarringens, och låter den följa källan igen. */
   const eget = (k: keyof Hemfalt) =>
@@ -81,7 +113,7 @@ export function Uppgifter({ hem, forslag }: { hem: AdminHem; forslag: Forslag })
     namn: k,
     value: varden[k],
     fel: fel[k],
-    efter: eget(k),
+    efter: nyare(k) ?? eget(k),
     onChange: (e: { target: { value: string } }) => satt(k, e.target.value as Formular[typeof k]),
   })
   const tal = (k: Textnyckel, decimaler = false) => ({ ...text(k), inputMode: decimaler ? ('decimal' as const) : ('numeric' as const) })
@@ -96,7 +128,7 @@ export function Uppgifter({ hem, forslag }: { hem: AdminHem; forslag: Forslag })
 
   return (
     <form className="uppg" ref={formular} noValidate onSubmit={spara}>
-      {fannsUtkast && antal > 0 && (
+      {fannsUtkast && (
         <p className="priv">Det du skrev senast finns kvar men är inte sparat än.</p>
       )}
       <fieldset className="frm">
@@ -159,12 +191,21 @@ export function Uppgifter({ hem, forslag }: { hem: AdminHem; forslag: Forslag })
             </label>
           ))}
         </div>
-        {eget('egenskaper')}
+        {nyare('egenskaper') ?? eget('egenskaper')}
       </fieldset>
       <div className="sparrad">
         {strul && (
           <p className="strul" role="alert">
             {strul}
+          </p>
+        )}
+        {krock.length > 0 && (
+          <p className="strul" role="alert">
+            {krock.length === 1 ? 'Ett fält har' : `${krock.length} fält har`} ändrats på en annan enhet eller hos Mäklarringen. Sparar du
+            nu gäller din text.{' '}
+            <button type="button" className="link" onClick={() => gaTill(krock[0])}>
+              Visa fältet
+            </button>
           </p>
         )}
         <div className="row">

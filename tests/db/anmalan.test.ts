@@ -10,7 +10,7 @@ import { fyllMedHem, nyKoppling, tillfalligDatabas } from './stod.ts'
 let db: Client
 let stang: () => Promise<void>
 const ny = (d: Partial<Anmalan> = {}): Anmalan => ({
-  id: randomUUID(), typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva', epost: 'eva@example.test', telefon: null, meddelande: 'Hej', visning: null, ...d,
+  id: randomUUID(), typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva', epost: 'eva@example.test', telefon: null, meddelande: 'Hej', visning: null, rattar: [], ...d,
 })
 const rader = async () => (await db.query('select * from leads order by skapad')).rows
 
@@ -19,7 +19,7 @@ before(async () => {
   await fyllMedHem(db)
 })
 after(() => stang?.())
-beforeEach(() => db.query('truncate leads, viewings, intern.forsok'))
+beforeEach(() => db.query("truncate leads, viewings, intern.forsok; update listings set status = 'salu' where slug = 'stationsvagen-12'"))
 
 test('anmälan sparas med hemmet, samtycket och statusen Ny', async () => {
   const a = ny()
@@ -133,8 +133,24 @@ test('den som skickar om eller rättar sin anmälan behåller sin plats', async 
   assert.equal(await sparaAnmalan(db, a, null), 'sparad')
   assert.equal(await sparaAnmalan(db, a, null), 'sparad')
   assert.equal((await rader()).length, 1)
-  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), epost: 'EVA@example.test', telefon: '070-000 00 00' }, null), 'sparad')
-  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), epost: 'ali@example.test' }, null), 'full')
+  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), rattar: [randomUUID(), a.id], meddelande: 'Rättat' }, null), 'sparad')
+  assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), rattar: [randomUUID(), a.id], epost: 'ny@example.test' }, null), 'sparad')
+})
+
+test('formuläret avslöjar inte vem som har bokat en full visning', async () => {
+  const a = ny({ visning: await nyVisning(1) })
+  await sparaAnmalan(db, a, null)
+  const annanVisning = ny({ visning: await nyVisning(null, '2 days') })
+  await sparaAnmalan(db, annanVisning, null)
+  for (const rattar of [[], [randomUUID()], [annanVisning.id]]) {
+    assert.equal(await sparaAnmalan(db, { ...a, id: randomUUID(), rattar }, null), 'full', 'rätt adress räcker inte')
+  }
+})
+
+test('en visning av ett sålt hem går inte att välja', async () => {
+  const visning = await nyVisning(null)
+  await db.query("update listings set status = 'sald' where slug = 'stationsvagen-12'")
+  assert.equal(await sparaAnmalan(db, ny({ visning }), null), 'borta')
 })
 
 test('en visning som är slut, borttagen eller hör till ett annat hem går inte att välja', async () => {

@@ -1,4 +1,3 @@
-import { revalidateTag } from 'next/cache'
 import { after } from 'next/server'
 import { taBortFiler } from '@/lib/bildlager.ts'
 import { med } from '@/lib/databas.ts'
@@ -8,17 +7,23 @@ import {
   foljKallan, laggTillHem, ordnaBilder, publicera, raderaAnmalan, raderaBild, raderaHem, sparaBild, sparaHem, sparaVisning,
   svaraOmSaknat, sattAnmalningsstatus, taBortVisning, type Anmalningsstatus, type Svar,
 } from '@/lib/maklare-sql.ts'
-import { FALT, RUM, lasFalt, lasVisning, type Hemfalt } from '@/lib/maklare.ts'
+import { FALT, RUM, lasFalt, lasVisning, type Formular, type Hemfalt } from '@/lib/maklare.ts'
 import { svenskTid } from '@/lib/tid.ts'
 import { kravMaklareApi } from '@/lib/vakt.ts'
+import { visaAndringen } from '@/lib/visa-andringen.ts'
 
 type Data = Record<string, unknown>
 
 const RATTA = 'Något behöver rättas.'
 const BORTA = 'Det finns inte längre. Ladda om sidan.'
+const KROCK = 'En nyare uppgift har sparats sedan du öppnade sidan. Titta på de markerade fälten och spara igen.'
 const fel = (text: string, falt?: object) => svara({ fel: text, falt }, 400)
 const klart = (gick: boolean) => (gick ? svara({}) : svara({ fel: BORTA }, 404))
 const text = (v: unknown, hogst: number) => (typeof v === 'string' ? v.trim().slice(0, hogst) : '')
+
+/** Det som stod i formuläret innan mäklaren ändrade. Jämförs bara, så formatet behöver inte prövas närmare. */
+const lasFran = (v: unknown): Partial<Formular> =>
+  Object.fromEntries(Object.entries(typeof v === 'object' && v ? v : {}).filter(([k]) => FALT.includes(k as keyof Hemfalt)))
 
 /** Varje uppdrag kontrollerar sina egna uppgifter. Behörigheten prövas både här nedanför och i databasen. */
 const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Response>> = {
@@ -33,7 +38,8 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
     const last = lasFalt(typeof d.falt === 'object' && d.falt ? (d.falt as Data) : {})
     if ('fel' in last) return fel(RATTA, last.fel)
     if (!Object.keys(last.falt).length) return fel('Det finns inget att spara.')
-    return klart(await med((db) => sparaHem(db, vem, id, last.falt)))
+    const svar = await med((db) => sparaHem(db, vem, id, last.falt, lasFran(d.fran)))
+    return svar === 'krock' ? svara({ fel: KROCK, krock: true }, 409) : klart(svar)
   },
   async folj(vem, d, id) {
     const falt = [...FALT, 'bilder' as const].find((k) => k === d.falt)
@@ -43,7 +49,7 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
   async hamta() {
     after(async () => {
       const svar = await hamtaHem()
-      if (typeof svar === 'object' && !('fel' in svar)) revalidateTag('hem', { expire: 0 })
+      if (typeof svar === 'object' && !('fel' in svar)) visaAndringen()
     })
     return svara({})
   },
@@ -61,9 +67,9 @@ const UPPDRAG: Record<string, (vem: string, d: Data, id: string) => Promise<Resp
     return svar ? klart(await med((db) => svaraOmSaknat(db, vem, id, svar))) : fel(RATTA)
   },
   async bild(vem, d, id) {
-    const rum = text(d.rum, 40)
-    if (rum && !RUM.includes(rum)) return fel('Välj ett rum i listan.')
-    return klart(await med((db) => sparaBild(db, vem, id, { rum, egen: text(d.egen, 300) })))
+    const nytt = { ...('rum' in d && { rum: text(d.rum, 40) }), ...('egen' in d && { egen: text(d.egen, 300) }) }
+    if (nytt.rum && !RUM.includes(nytt.rum)) return fel('Välj ett rum i listan.')
+    return klart(await med((db) => sparaBild(db, vem, id, nytt)))
   },
   async bildordning(vem, d, id) {
     const ids = Array.isArray(d.ids) && d.ids.length <= 200 && d.ids.every(arUuid) ? (d.ids as string[]) : null
@@ -100,7 +106,7 @@ export async function POST(req: Request) {
     if (!gor || (gor !== 'nytt' && gor !== 'hamta' && !arUuid(data.id))) return fel('Fel format.')
     const svar = await UPPDRAG[gor]!(vem, data, String(data.id))
     // En anmälan kan höra till en visning med begränsat antal platser, så även den påverkar sidan.
-    if (svar.ok) revalidateTag('hem', { expire: 0 })
+    if (svar.ok) visaAndringen()
     return svar
   } catch (orsak) {
     console.error('Mäklarens ändring gick inte att spara', orsak)

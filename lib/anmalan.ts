@@ -25,6 +25,8 @@ export type Anmalan = {
   meddelande: string
   /** Visningstiden som besökaren valde. */
   visning: string | null
+  /** Id på tidigare försök som den här anmälan rättar. */
+  rattar: string[]
 }
 
 export const MAX_MEDDELANDE = 8000
@@ -65,11 +67,12 @@ export function lasAnmalan(v: unknown): { anmalan: Anmalan } | { fel: Falttext }
       telefon: telefon || null,
       meddelande,
       visning,
+      rattar: Array.isArray(v.rattar) ? v.rattar.filter((x): x is string => typeof x === 'string' && UUID.test(x)).slice(-20) : [],
     },
   }
 }
 
-export type SparadAnmalan = Omit<Anmalan, 'hem' | 'visning'> & {
+export type SparadAnmalan = Omit<Anmalan, 'hem' | 'visning' | 'rattar'> & {
   hem: string | null
   slug: string | null
   visning: Date | null

@@ -20,6 +20,7 @@ export const HOGST_TID = '10 minutes'
 /** Så många bilder läses på en gång. Fler skulle belasta Mäklarringens sida i onödan. */
 const SAMTIDIGT = 4
 const OVANTAT = 'Ett oväntat fel.'
+export const AVBROTS = 'Hämtningen avbröts.'
 
 /** Null om en annan hämtning redan pågår. Låset gör att två som startar samtidigt inte båda kommer igång. */
 const borja = (db: Koppling) =>
@@ -44,8 +45,8 @@ async function iTransaktion<T>(db: Koppling, arbete: () => Promise<T>): Promise<
   }
 }
 
-type Kant = { id: string; kall_id: string; kalla: Senast | null; egna: string[]; bilder: number; slug: string }
-type Plan = { id: string; hem: Kallhem; kant: Kant | null; falt: ReturnType<typeof skillnad>['falt']; bilder: (Kallbild & Sparad)[]; senast: Senast }
+type Kant = { id: string; kall_id: string; kalla: Senast | null; bilder: number }
+type Plan = { id: string; hem: Kallhem; kant: Kant | null; bilder: (Kallbild & Sparad)[]; senast: Senast }
 
 /**
  * Hämtar hemmen från Mäklarringen. Allt läses, kontrolleras och kopieras först. Databasen ändras sist, i ett
@@ -54,6 +55,7 @@ type Plan = { id: string; hem: Kallhem; kant: Kant | null; falt: ReturnType<type
 export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { fel: string } | 'pagar'> {
   const nr = await med(borja)
   if (!nr) return 'pagar'
+  await stangAvbrutna(med, kalla.varna)
   const uppladdade: string[] = []
   try {
     const hem = await kalla.hamta()
@@ -65,13 +67,12 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
     const planer: Plan[] = []
     for (const h of hem) {
       const kant = kanda.find((k) => k.kall_id === h.kallId) ?? null
-      const egna = kant ? FALT.filter((k) => kolumner(k).some((x) => kant.egna.includes(x))) : []
-      const nytt = kant ? skillnad(h, kant.kalla, egna, { saknarBilder: kant.bilder === 0 }) : { falt: h.falt, bilder: h.bilder }
+      const nyaBilder = kant ? skillnad(h, kant.kalla, [], { saknarBilder: kant.bilder === 0 }).bilder : h.bilder
       const id = kant?.id ?? crypto.randomUUID()
       const bilder: Plan['bilder'] = []
       const trasiga: string[] = []
-      for (let i = 0; i < nytt.bilder.length; i += SAMTIDIGT) {
-        const nu = nytt.bilder.slice(i, i + SAMTIDIGT)
+      for (let i = 0; i < nyaBilder.length; i += SAMTIDIGT) {
+        const nu = nyaBilder.slice(i, i + SAMTIDIGT)
         // Alla får bli klara även om en går fel, så att inget laddas upp efter att det har städats.
         const svar = await Promise.allSettled(nu.map((b) => kalla.spara(id, b.url)))
         uppladdade.push(...svar.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value.fil] : [])))
@@ -85,9 +86,9 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
       const senast = {
         falt: { ...kant?.kalla?.falt, ...h.falt },
         bilder: [...new Set([...(kant?.kalla?.bilder ?? []), ...h.bilder.map((b) => b.id)])].filter((nr) => !trasiga.includes(nr)),
-        visningar: h.visningar.map((v) => v.id),
+        visningar: [...new Set([...(kant?.kalla?.visningar ?? []), ...h.visningar.map((v) => v.id)])],
       }
-      planer.push({ id, hem: h, kant, falt: nytt.falt, bilder, senast })
+      planer.push({ id, hem: h, kant, bilder, senast })
     }
     return await med((db) => iTransaktion(db, () => skriv(db, nr, planer)))
   } catch (orsak) {
@@ -100,7 +101,7 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
   }
 }
 
-const KANDA_SQL = `select l.id, l.kall_id, l.slug, l.kalla, l.egna, (select count(*)::int from listing_images i where i.listing_id = l.id) as bilder
+const KANDA_SQL = `select l.id, l.kall_id, l.kalla, (select count(*)::int from listing_images i where i.listing_id = l.id) as bilder
   from listings l where l.kall_id is not null`
 /** Hem som borde finnas hos källan. Sålda, dolda och redan saknade räknas inte. */
 const SYNLIGA_SQL = "select kall_id from listings where kall_id is not null and publicerad is not null and status <> 'sald' and saknas_sedan is null"
@@ -120,8 +121,12 @@ async function skriv(db: Koppling, nr: string, planer: Plan[]): Promise<Resultat
       )
       await skrivFalt(db, p.id, { titel: titel!, ...resten })
     }
-    const andrat = p.kant ? await skrivFalt(db, p.id, p.falt) : false
-    for (const b of p.bilder) await laggTillBild(db, p.id, titel!, b)
+    // Raden låses och läses om här. Mäklaren kan ha sparat något medan bilderna kopierades, och det gäller före källan.
+    const nu = (await db.query('select titel, egna from listings where id = $1 for no key update', [p.id])).rows[0] as { titel: string; egna: string[] }
+    const egna = FALT.filter((k) => kolumner(k).some((x) => nu.egna.includes(x)))
+    const nyaFalt = p.kant ? skillnad(p.hem, p.kant.kalla, egna).falt : {}
+    const andrat = await skrivFalt(db, p.id, nyaFalt)
+    for (const b of p.bilder) await laggTillBild(db, p.id, nyaFalt.titel ?? nu.titel, b)
     const nyaTider = await skrivVisningar(db, p.id, p.hem.visningar, p.kant?.kalla?.visningar ?? [])
     await db.query('update listings set kalla = $2, annonslank = $3, senast_synkad = now(), saknas_sedan = null, saknas_besvarad = null where id = $1', [
       p.id, JSON.stringify(p.senast), p.hem.lank,
@@ -140,24 +145,45 @@ async function skriv(db: Koppling, nr: string, planer: Plan[]): Promise<Resultat
 /**
  * En visning som mäklaren själv har lagt till eller ändrat tiden på har inget kall_id och rörs därför inte. En som
  * mäklaren har tagit bort kommer inte tillbaka, eftersom den finns bland de kända.
+ *
+ * En som försvinner hos källan döljs bara. Kommer den tillbaka gäller bokningarna och antalet platser fortfarande.
  */
-async function skrivVisningar(db: Koppling, hem: string, visningar: Kallvisning[], kanda: string[]): Promise<boolean> {
-  const { rows: borta } = await db.query('delete from viewings where listing_id = $1 and kall_id is not null and kall_id <> all ($2) and start > now() returning id', [
-    hem, visningar.map((v) => v.id),
-  ])
-  let andrat = borta.length > 0
-  for (const v of visningar) {
-    const { rows } = await db.query(
-      kanda.includes(v.id)
-        ? `update viewings v set start = ny.start, slut = ny.slut from (select ${lokalTid(3)} as start, ${lokalTid(4)} as slut) ny
-           where v.listing_id = $1 and v.kall_id = $2 and (v.start, v.slut) is distinct from (ny.start, ny.slut)
-             and not exists (select from viewings a where a.listing_id = $1 and a.start = ny.start and a.id <> v.id)
-           returning v.id`
-        : `insert into viewings (listing_id, kall_id, start, slut) values ($1, $2, ${lokalTid(3)}, ${lokalTid(4)})
-           on conflict (listing_id, start) do nothing returning id`,
+async function skrivVisningar(db: Koppling, hem: string, hosKallan: Kallvisning[], kanda: string[]): Promise<boolean> {
+  const mina = await db.query(
+    `select to_char(start at time zone 'Europe/Stockholm', 'YYYY-MM-DD"T"HH24:MI') as start from viewings
+     where listing_id = $1 and kall_id is null and dold is null`,
+    [hem],
+  )
+  // Varje tid kan bara visas en gång, och mäklarens egen visning går före.
+  const upptagna = new Set<string>(mina.rows.map((r) => r.start))
+  const visningar = hosKallan.filter((v) => !upptagna.has(v.start) && upptagna.add(v.start))
+  const lista = [hem, visningar.map((v) => v.id), visningar.map((v) => v.start), visningar.map((v) => v.slut)]
+  const kalla = `(select id, start at time zone 'Europe/Stockholm' as start, slut at time zone 'Europe/Stockholm' as slut
+    from unnest($2::text[], $3::timestamp[], $4::timestamp[]) u (id, start, slut)) ny`
+
+  const dolda = await db.query(
+    `update viewings v set dold = now() where listing_id = $1 and dold is null and kall_id is not null and kall_id <> all ($2)
+       and (start > now() or exists (select from ${kalla} where ny.start = v.start)) returning id`,
+    lista,
+  )
+  // Alla tider ändras på en gång, så att två visningar kan byta plats med varandra.
+  const andrade = await db.query(
+    `update viewings v set start = ny.start, slut = ny.slut, dold = null from ${kalla}
+     where v.listing_id = $1 and v.kall_id = ny.id and (v.start, v.slut, v.dold) is distinct from (ny.start, ny.slut, null) returning v.id`,
+    lista,
+  )
+  let andrat = dolda.rows.length + andrade.rows.length > 0
+  for (const v of visningar.filter((x) => !kanda.includes(x.id))) {
+    // Har källan tagit bort en visning och lagt upp den igen på samma tid gäller bokningarna den nya.
+    const samma = await db.query(
+      `update viewings set kall_id = $2, slut = ${lokalTid(4)}, dold = null where id =
+         (select id from viewings where listing_id = $1 and dold is not null and start = ${lokalTid(3)} order by dold desc limit 1) returning id`,
       [hem, v.id, v.start, v.slut],
     )
-    andrat ||= rows.length > 0
+    if (!samma.rows.length) {
+      await db.query(`insert into viewings (listing_id, kall_id, start, slut) values ($1, $2, ${lokalTid(3)}, ${lokalTid(4)})`, [hem, v.id, v.start, v.slut])
+    }
+    andrat = true
   }
   return andrat
 }
@@ -172,16 +198,36 @@ const laggTillBild = (db: Koppling, hem: string, titel: string, b: Kallbild & Sp
   )
 }
 
-/** Mejlar bara om det första felet i rad. Kom det mejlet inte fram provas det igen vid nästa fel. */
 async function misslyckades(db: Koppling, nr: string, text: string, varna: Kalla['varna']) {
   await db.query('update hamtningar set slut = clock_timestamp(), fel = $2 where id = $1', [nr, text])
+  await varnaForst(db, nr, text, varna)
+}
+
+/** Mejlar bara om det första felet i rad. Kom det mejlet inte fram provas det igen vid nästa fel. */
+async function varnaForst(db: Koppling, nr: string, text: string, varna: Kalla['varna']) {
   const { rows } = await db.query(
-    `select exists (select from hamtningar where varnad is not null and id >
-       coalesce((select max(id) from hamtningar where slut is not null and fel is null), 0)) as redan`,
+    `select exists (select from hamtningar where (varnad is not null or id > $1 and slut is not null and fel is null) and id >
+       coalesce((select max(id) from hamtningar where slut is not null and fel is null and id < $1), 0)) as redan`,
+    [nr],
   )
   if (rows[0].redan) return
   await varna(text)
   await db.query('update hamtningar set varnad = now() where id = $1', [nr])
+}
+
+/** Startar servern om mitt i en hämtning hinner den aldrig säga att det gick fel. Då görs det här i stället. */
+export async function stangAvbrutna(med: Med, varna: Kalla['varna']): Promise<void> {
+  try {
+    await med(async (db) => {
+      const { rows } = await db.query(
+        `update hamtningar set slut = clock_timestamp(), fel = $1 where slut is null and start < now() - interval '${HOGST_TID}' returning id`,
+        [AVBROTS],
+      )
+      for (const { id } of rows) await varnaForst(db, id, AVBROTS, varna)
+    })
+  } catch (fel) {
+    console.error('En avbruten hämtning gick inte att avsluta', fel)
+  }
 }
 
 /** Var sjätte timme räcker. Efter ett fel provas det igen redan efter en timme. */

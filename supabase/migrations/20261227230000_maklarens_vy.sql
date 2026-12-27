@@ -39,12 +39,17 @@ create table public.viewings (
   slut timestamptz not null,
   platser smallint check (platser > 0),
   kall_id text,
+  dold timestamptz,
   skapad timestamptz not null default now(),
-  unique (listing_id, start),
+  -- Två visningar som syns kan inte börja samtidigt. Det prövas efter hela ändringen, så att två kan byta tid med varandra.
+  constraint viewings_en_per_tid exclude using btree (listing_id with =, start with =) where (dold is null) deferrable initially immediate,
   check (slut > start and slut <= start + interval '1 day')
 );
+create index on public.viewings (listing_id);
 comment on column public.viewings.platser is 'Tom: ingen gräns';
 comment on column public.viewings.kall_id is 'Visningens id hos Mäklarringen. Tomt när mäklaren själv har lagt till den eller ändrat tiden.';
+
+comment on column public.viewings.dold is 'När visningen försvann hos Mäklarringen. Den syns inte för besökare, men bokningarna finns kvar om den kommer tillbaka.';
 
 alter table public.leads
   add column viewing_id uuid references public.viewings (id) on delete set null,
@@ -78,6 +83,19 @@ create index on public.hamtningar (start desc);
 comment on table public.hamtningar is 'En rad per hämtning från Mäklarringen';
 comment on column public.hamtningar.fel is 'Varför hämtningen avbröts. Då ändrades ingenting.';
 
+-- "Kök, Stationsvägen 12" följer med när hemmet byter namn. En egen beskrivning rörs inte.
+create function intern.bildtexter_foljer_namnet() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  update public.listing_images
+    set alt_text = left(alt_text, length(alt_text) - length(old.titel)) || new.titel
+    where listing_id = new.id and right(alt_text, length(old.titel) + 2) = ', ' || old.titel;
+  return null;
+end
+$$;
+create trigger bildtexter_foljer_namnet after update of titel on public.listings
+  for each row when (old.titel is distinct from new.titel) execute function intern.bildtexter_foljer_namnet();
+
 alter table public.viewings enable row level security;
 alter table public.hamtningar enable row level security;
 revoke all on public.viewings, public.hamtningar from anon, authenticated;
@@ -89,7 +107,7 @@ grant select on public.hamtningar to authenticated;
 
 create policy "Visningar av publicerade hem är öppna" on public.viewings
   for select to anon, authenticated
-  using (exists (select from public.listings l where l.id = listing_id));
+  using (dold is null and exists (select from public.listings l where l.id = listing_id));
 
 drop policy "Bilder på publicerade hem är öppna" on public.listing_images;
 create policy "Bilder på publicerade hem är öppna" on public.listing_images

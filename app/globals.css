@@ -284,9 +284,11 @@ body:has(.adm) :is(.tabs-b,.foot,.top nav,.top .ico){display:none}
 .fld>label{display:block;margin-bottom:5px}
 .hjalp{display:block;margin-top:5px;font-size:14px;color:var(--mute)}
 .eget{display:block;font-size:14px;color:var(--mute)}
+.nyare{display:block;margin-top:8px;padding:10px 12px;border-radius:4px;background:var(--sky-soft);font-size:15px;overflow-wrap:anywhere}
 .uppg .frm,.uppg .priv{max-width:none}.uppg .priv{margin:0;min-height:0}
 .sparrad{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:14px 0;z-index:5}
 .sparrad .strul{margin-bottom:12px}
+.uppg :is(input,textarea,select,button){scroll-margin:90px 0 230px}
 .valj{justify-self:start;cursor:pointer}.valj:focus-within{outline:3px solid #3f7fb5;outline-offset:3px}
 .bilder{list-style:none;padding:0;margin:0;display:flex;flex-direction:column}
 .bilder li{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:14px 20px;align-items:start;border-top:1px solid var(--line);padding:18px 0;background:var(--bg)}

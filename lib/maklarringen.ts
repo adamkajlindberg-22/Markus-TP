@@ -75,7 +75,7 @@ const svenska = (v: unknown) => (Array.isArray(v) ? v.filter(arPost).find((x) =>
 
 const arPlanritning = (b: Post) => /^planritning/i.test(text(b.Category) ?? '') || /^planritning/i.test(text(b.Text) ?? '')
 
-/** Läser ett hem. Bara det som sidan behöver plockas ut, för i Mäklarringens uppgifter finns också namn på besökare. */
+/** Läser ett hem. Bara det som sidan behöver plockas ut, och allt annat lämnas kvar. */
 export function tolkaHem(html: string, adress: Adress, nu = new Date()): Kallhem {
   const d = lasData(html, 'ObjectPresentationPage')
   const titel = utanVersaler(text(d.StreetAddress))

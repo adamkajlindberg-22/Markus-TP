@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { slat } from '../sida/stod.ts'
-import { expect, ga, laddaUpp, omDagar, redo, telefonfoto, test } from './stod.ts'
+import { expect, ga, laddaUpp, omDagar, redo, synsForBesokaren, telefonfoto, test } from './stod.ts'
 
 test('mäklaren lägger till ett hem med bilder och visning, publicerar det och får en anmälan', async ({ page, v }) => {
   test.slow()
@@ -65,6 +65,7 @@ test('mäklaren lägger till ett hem med bilder och visning, publicerar det och 
   await page.getByRole('link', { name: 'Tillbaka till ändringarna' }).click()
   await page.getByRole('button', { name: 'Publicera hemmet' }).click()
   await expect(page.getByText('Syns på sidan').first()).toBeVisible()
+  await synsForBesokaren()
 
   expect((await ga(eva, adress))!.status()).toBe(200)
   await expect(eva.getByRole('heading', { level: 1, name: titel })).toBeVisible()
@@ -85,7 +86,8 @@ test('mäklaren lägger till ett hem med bilder och visning, publicerar det och 
   await ruta.getByRole('button', { name: 'Skicka till Markus' }).click()
   await expect(ruta.getByText(/Du har valt visningen .* kl\. 17\.00 till 17\.30/)).toBeVisible()
 
-  // Platsen är tagen, och nästa besökare ser det direkt.
+  // Platsen är tagen, och nästa besökare ser det.
+  await synsForBesokaren()
   const bo = await v.besokare()
   await ga(bo, adress)
   await expect(bo.locator('.tider')).toContainText('Fullbokad')
@@ -139,6 +141,7 @@ test('ett sålt hem lämnar listorna men sidan finns kvar, och ett dolt hem för
   await page.getByLabel('Status').selectOption('Såld')
   await page.getByRole('button', { name: 'Spara ändringarna' }).click()
   await expect(page.getByText('Allt är sparat')).toBeVisible()
+  await synsForBesokaren()
   await ga(besokare, '/hem')
   await expect(besokare.getByRole('main').getByRole('link', { name: h.titel })).toHaveCount(0)
   expect((await ga(besokare, `/hem/${h.slug}`))!.status()).toBe(200)
@@ -151,5 +154,25 @@ test('ett sålt hem lämnar listorna men sidan finns kvar, och ett dolt hem för
 
   await page.getByRole('button', { name: 'Dölj hemmet' }).click()
   await expect(page.getByText('Utkast, syns inte på sidan')).toBeVisible()
+  await synsForBesokaren()
   expect((await ga(besokare, `/hem/${h.slug}`))!.status()).toBe(404)
+})
+
+test('ett publicerat eller dolt hem blir rätt för besökaren även när annat ändras samtidigt', async ({ page, v }) => {
+  const h = await v.nyttHem()
+  let klar = false
+  const besokare = Promise.all(
+    ['/hem', `/hem/${h.slug}`].map(async (adress) => {
+      while (!klar) await page.request.get(adress)
+    }),
+  )
+  // En läsning som började före ändringen får inte lägga tillbaka det gamla när den är klar.
+  for (const [i, pa] of [true, false, true, false].entries()) {
+    const annat = v.api({ gor: 'uppdatera', id: h.id })
+    await new Promise((klart) => setTimeout(klart, 3 + i * 2))
+    await Promise.all([annat, page.request.post('/api/admin', { data: { gor: 'publicera', id: h.id, pa } })])
+    await expect.poll(async () => (await page.request.get(`/hem/${h.slug}`)).status(), { timeout: 4000 }).toBe(pa ? 200 : 404)
+  }
+  klar = true
+  await besokare
 })

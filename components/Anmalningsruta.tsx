@@ -57,8 +57,11 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
     // Ett försök kan ha kommit fram fast svaret försvann. Oförändrat skickas det om med samma id och ger ingen
     // dubblett. Har något rättats är det en ny anmälan, annars skulle rättelsen aldrig nå Markus.
     const innehall = JSON.stringify(falt)
-    if (forsok.current?.innehall !== innehall) forsok.current = { id: nyttId(), innehall }
-    const data = { id: forsok.current.id, typ: utkast.typ, hem: utkast.hem, ...falt }
+    // De tidigare försöken följer med, så att den som redan har fått den sista platsen på en visning behåller den.
+    const forra = forsok.current
+    if (forra?.innehall !== innehall) forsok.current = { id: nyttId(), innehall, rattar: forra ? [...forra.rattar, forra.id] : [] }
+    const { id, rattar } = forsok.current!
+    const data = { id, rattar, typ: utkast.typ, hem: utkast.hem, ...falt }
     const last = lasAnmalan(data)
     if ('fel' in last) return visaFel(last.fel)
     setLage({ sort: 'skickar' })

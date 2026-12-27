@@ -24,6 +24,11 @@ function Lista({ rubrik, hem }: { rubrik: string; hem: AdminRad[] }) {
               <span>
                 <b>{namn(h)}</b>
                 <span>{kommalista([h.omrade, STATUS[h.status].toLowerCase(), antal(h.visningar, 'visning', 'visningar')])}</span>
+                {h.borta > 0 && (
+                  <span className="hjalp">
+                    {antal(h.borta, 'bokad visning är borttagen hos Mäklarringen', 'bokade visningar är borttagna hos Mäklarringen')}
+                  </span>
+                )}
                 {h.utanRum > 0 && <span className="hjalp">{antal(h.utanRum, 'bild saknar rum', 'bilder saknar rum')}</span>}
               </span>
             </Link>

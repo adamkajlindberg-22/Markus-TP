@@ -22,7 +22,12 @@ export type Verktyg = {
   stada: (id: string) => void
   /** En sida för någon som inte är mäklare. */
   besokare: () => Promise<Page>
+  /** Samma mäklare på en annan enhet, med en egen lagring. */
+  annanEnhet: () => Promise<Page>
 }
+
+/** En ändring syns oftast direkt, men kan dröja en sekund om en besökare laddade sidan samtidigt. */
+export const synsForBesokaren = () => new Promise((klart) => setTimeout(klart, 1300))
 
 export const test = bas.extend<{ v: Verktyg }, { inloggad: Kakor }>({
   inloggad: [
@@ -47,6 +52,7 @@ export const test = bas.extend<{ v: Verktyg }, { inloggad: Kakor }>({
     const andra: BrowserContext[] = []
     const api: Verktyg['api'] = async (data) => {
       const svar = await page.request.post('/api/admin', { data })
+      if ('gor' in data && data.gor === 'publicera') await synsForBesokaren()
       return { status: svar.status(), ...(await svar.json()) }
     }
     await use({
@@ -63,6 +69,12 @@ export const test = bas.extend<{ v: Verktyg }, { inloggad: Kakor }>({
       },
       besokare: async () => {
         const c = await browser.newContext({ ...contextOptions, storageState: undefined, extraHTTPHeaders: nyAvsandare() })
+        andra.push(c)
+        return c.newPage()
+      },
+      annanEnhet: async () => {
+        const { cookies } = await page.context().storageState()
+        const c = await browser.newContext({ ...contextOptions, storageState: { cookies, origins: [] }, extraHTTPHeaders: nyAvsandare() })
         andra.push(c)
         return c.newPage()
       },

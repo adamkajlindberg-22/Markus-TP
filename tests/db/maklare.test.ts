@@ -117,7 +117,7 @@ test('en visning kan inte sluta innan den börjar eller dubbleras', async () => 
   await assert.rejects(lagg('2027-02-01 16:00+01'), /violates/)
   await assert.rejects(lagg('2027-02-03 17:00+01'), /violates/)
   await lagg('2027-02-01 17:30+01')
-  await assert.rejects(lagg('2027-02-01 18:00+01'), /duplicate/)
+  await assert.rejects(lagg('2027-02-01 18:00+01'), /viewings_en_per_tid/)
 })
 
 test('bara mäklaren når bildlagringen och hämtningens logg', async () => {

@@ -1,8 +1,8 @@
 import { mejlaResten } from './anmalan-sql.ts'
 import { med } from './databas.ts'
 import { hamtaHem } from './hamta.ts'
-import { arDagsAttHamta } from './hamtning-sql.ts'
-import { mejlaMarkus } from './post.ts'
+import { arDagsAttHamta, stangAvbrutna } from './hamtning-sql.ts'
+import { mejlaHamtfel, mejlaMarkus } from './post.ts'
 
 const FEM_MINUTER = 5 * 60 * 1000
 
@@ -16,7 +16,9 @@ async function skickaVantande() {
   }
 }
 
-async function hamtaOmDetArDags() {
+async function skotHamtningen() {
+  await stangAvbrutna(med, mejlaHamtfel)
+  if (process.env.HAMTA_HEM !== 'ja') return
   try {
     if (await med(arDagsAttHamta)) console.log('Hämtning från Mäklarringen:', await hamtaHem())
   } catch (fel) {
@@ -31,7 +33,7 @@ async function hamtaOmDetArDags() {
 export function borjaBevaka() {
   const varv = () => {
     void skickaVantande()
-    if (process.env.HAMTA_HEM === 'ja') void hamtaOmDetArDags()
+    void skotHamtningen()
   }
   varv()
   setInterval(varv, FEM_MINUTER).unref()

@@ -41,6 +41,10 @@ npm run maklare -- ge namn@example.se
 `ta-bort` i stället för `ge` tar tillbaka rollen. Öppna `/admin`. Där går det att lägga till, ändra, förhandsgranska och publicera hem, ordna bilder,
 sätta visningstider och följa upp anmälningar. Alla andra får svaret att sidan inte finns.
 
+Det som är skrivet men inte sparat ligger kvar i telefonen tills det sparas, ångras eller tills Markus
+loggar ut. Har samma uppgift om ett hem ändrats på en annan enhet eller av en hämtning visas båda, och
+Markus väljer. Reglerna finns i `lib/hemutkast.ts`.
+
 ## Hämta hem från Mäklarringen
 
 ```bash
@@ -55,11 +59,15 @@ med `HAMTA_HEM=ja` gör servern det själv var sjätte timme. Reglerna finns i `
 - Nya hem blir utkast. Ett foto syns först när Markus har valt rum.
 - Det Markus själv har ändrat skrivs inte över. "Följ Mäklarringen igen" lämnar tillbaka ett fält.
 - Ett hem raderas aldrig. Saknas det hos Mäklarringen får Markus en fråga.
+- En visning som försvinner hos Mäklarringen döljs. Har någon bokat den syns den i `/admin`, och
+  bokningarna gäller igen om visningen kommer tillbaka.
+- Startar servern om mitt i en hämtning räknas den som misslyckad efter tio minuter. Bilder som hann
+  laddas upp ligger då kvar i lagringen utan att synas någonstans.
 - Den första hämtningen rör inte de texter och bilder som redan finns på sidan.
 
 Sidorna läses av `lib/maklarringen.ts`. Bygger Mäklarringen om sin sida stoppas hämtningen med ett
-tydligt besked, och den filen behöver ändras. I Mäklarringens sidor följer namn på visningsbesökare med.
-De läses aldrig ut, och sidorna får inte sparas som testfiler.
+tydligt besked, och den filen behöver ändras. Bara det sidan behöver läses ut. Spara inte Mäklarringens
+sidor som testfiler, utan skriv egna exempel.
 
 ## Startuppgifterna
 

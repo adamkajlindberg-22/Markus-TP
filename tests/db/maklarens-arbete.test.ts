@@ -6,6 +6,7 @@ import {
   adminAnmalningar, adminHem, adminLista, arAgent, foljKallan, laggTillBild, laggTillHem, ordnaBilder, publicera, raderaAnmalan,
   raderaBild, raderaHem, sparaBild, sparaHem, sparaVisning, svaraOmSaknat, sattAnmalningsstatus, taBortVisning,
 } from '../../lib/maklare-sql.ts'
+import { tillFormular } from '../../lib/maklare.ts'
 import { importera, lasDatafiler } from '../../scripts/databas.ts'
 import { lasHem } from '../../lib/hem-sql.ts'
 import { fyllMedHem, tillfalligDatabas } from './stod.ts'
@@ -74,6 +75,16 @@ test('det mäklaren ändrar syns och rörs inte av nästa import', async () => {
   assert.deepEqual((await adminHem(db, MARKUS, hem))!.egna, ['egenskaper', 'hus', 'pris', 'titel'])
 })
 
+test('ett fält som har ändrats på en annan enhet skrivs inte över utan att mäklaren har sett det', async () => {
+  const fran = tillFormular((await adminHem(db, MARKUS, hem))!)
+  const spara = (rubrik: string, da: string) => sparaHem(db, MARKUS, hem, { rubrik }, { rubrik: da })
+  assert.equal(await spara('Från datorn', fran.rubrik), true)
+  assert.equal(await spara('Från telefonen', fran.rubrik), 'krock')
+  assert.equal((await adminHem(db, MARKUS, hem))!.rubrik, 'Från datorn')
+  assert.equal(await sparaHem(db, MARKUS, hem, { pris: 1_234_000 }, { pris: fran.pris }), true, 'andra fält krockar inte')
+  assert.equal(await spara('Från telefonen', 'Från datorn'), true)
+})
+
 test('mäklaren kan låta Mäklarringen styra ett fält igen', async () => {
   const fore = (await oppna('boulevarden-51'))!.avgift
   await sparaHem(db, MARKUS, hem, { avgift: 1, pris: 5_000_000 })
@@ -99,6 +110,22 @@ test('bilder läggs sist, kan byta plats och raderas', async () => {
   assert.equal(await raderaBild(db, MARKUS, id), '/bilder/egna/a.webp')
   await importera(db, await lasDatafiler())
   assert.equal((await oppna('boulevarden-51'))!.foton.length, 4, 'importen lämnar bilderna i fred')
+})
+
+test('rum och egen beskrivning ändras var för sig, så att en gammal sida inte raderar det andra', async () => {
+  const id = await laggTillBild(db, MARKUS, hem, { ...bild, rum: null, alt: '' })
+  const nu = async () => {
+    const b = (await adminHem(db, MARKUS, hem))!.bilder.find((x) => x.id === id)!
+    return [b.rum, b.alt]
+  }
+  await sparaBild(db, MARKUS, id, { rum: 'Kök' })
+  assert.deepEqual(await nu(), ['Kök', 'Kök, Boulevarden 51'])
+  await sparaBild(db, MARKUS, id, { egen: 'Kök med köksö' })
+  assert.deepEqual(await nu(), ['Kök', 'Kök med köksö'])
+  await sparaBild(db, MARKUS, id, { rum: 'Vardagsrum' })
+  assert.deepEqual(await nu(), ['Vardagsrum', 'Kök med köksö'])
+  await sparaBild(db, MARKUS, id, { egen: '' })
+  assert.deepEqual(await nu(), ['Vardagsrum', 'Vardagsrum, Boulevarden 51'])
 })
 
 test('en ordning som inte stämmer med hemmets bilder ändrar ingenting', async () => {

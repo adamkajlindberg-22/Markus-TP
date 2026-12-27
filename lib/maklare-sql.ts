@@ -1,6 +1,6 @@
 import type { Anmalningstyp } from './anmalan.ts'
 import { HEMKOLUMNER, iso, type Koppling } from './hem-sql.ts'
-import { FALT, PLANRITNING, altText, skapaSlug, type Hemfalt, type NyVisning } from './maklare.ts'
+import { FALT, PLANRITNING, altText, egenText, sammaFalt, skapaSlug, tillFormular, type Formular, type Hemfalt, type NyVisning } from './maklare.ts'
 import { som } from './som.ts'
 import type { Bild, Hem, Status } from './typer.ts'
 
@@ -10,7 +10,15 @@ import type { Bild, Hem, Status } from './typer.ts'
  */
 
 export type AdminBild = Bild & { id: string; rum: string | null }
-export type AdminVisning = { id: string; start: string; slut: string; platser: number | null; anmalda: number }
+export type AdminVisning = {
+  id: string
+  start: string
+  slut: string
+  platser: number | null
+  anmalda: number
+  /** Visningen finns inte längre hos Mäklarringen och syns inte för besökare. Den visas här om någon har anmält sig. */
+  borta: boolean
+}
 export type AdminHem = Omit<Hem, 'foton' | 'planritning' | 'bild' | 'visningar'> & {
   id: string
   syns: boolean
@@ -58,22 +66,24 @@ export async function skrivFalt(db: Koppling, id: string, falt: Omit<Vanliga, 'h
   return rows.length > 0
 }
 
-export const adminHem = (db: Koppling, vem: string, id: string): Promise<AdminHem | null> =>
-  som(db, vem, async () => {
-    const { rows } = await db.query(
-      `select l.id, ${HEMKOLUMNER}, coalesce(l.publicerad <= now(), false) as syns, l.kall_id is not null as "franMaklarringen", l.egna,
-         ${BILDER} as bilder,
-         coalesce((select json_agg(json_build_object('id', v.id, 'start', ${iso('v.start')}, 'slut', ${iso('v.slut')}, 'platser', v.platser,
-             'anmalda', (select count(distinct coalesce(lower(a.epost), a.telefon)) from leads a where a.viewing_id = v.id)) order by v.start)
-           from viewings v where v.listing_id = l.id), '[]') as visningar
-       from listings l left join buildings b on b.id = l.building_id
-       where l.id = $1 and (select intern.ar_agent())`,
-      [id],
-    )
-    if (!rows[0]) return null
-    const egna: string[] = rows[0].egna
-    return { ...rows[0], egna: [...FALT.filter((k) => egna.includes(kolumn(k))), ...(egna.includes('bilder') ? ['bilder'] : [])].sort() }
-  })
+export const adminHem = (db: Koppling, vem: string, id: string) => som(db, vem, () => lasAdminHem(db, id))
+
+async function lasAdminHem(db: Koppling, id: string): Promise<AdminHem | null> {
+  const { rows } = await db.query(
+    `select l.id, ${HEMKOLUMNER}, coalesce(l.publicerad <= now(), false) as syns, l.kall_id is not null as "franMaklarringen", l.egna,
+       ${BILDER} as bilder,
+       coalesce((select json_agg(json_build_object('id', v.id, 'start', ${iso('v.start')}, 'slut', ${iso('v.slut')}, 'platser', v.platser,
+           'anmalda', a.antal, 'borta', v.dold is not null) order by v.start)
+         from viewings v cross join lateral (select count(distinct coalesce(lower(epost), telefon)) as antal from leads where viewing_id = v.id) a
+         where v.listing_id = l.id and (v.dold is null or a.antal > 0)), '[]') as visningar
+     from listings l left join buildings b on b.id = l.building_id
+     where l.id = $1 and (select intern.ar_agent())`,
+    [id],
+  )
+  if (!rows[0]) return null
+  const egna: string[] = rows[0].egna
+  return { ...rows[0], egna: [...FALT.filter((k) => egna.includes(kolumn(k))), ...(egna.includes('bilder') ? ['bilder'] : [])].sort() }
+}
 
 /** Förslag till formuläret: områden och egenskaper som redan används, och husen på kartan. */
 export type Forslag = { omraden: string[]; egenskaper: string[]; hus: { slug: string; namn: string }[] }
@@ -96,7 +106,7 @@ export function somBesokarenSer(h: AdminHem): Hem {
   const bilder = h.bilder.filter((b) => b.alt)
   const foton = bilder.filter((b) => b.typ === 'foto')
   const planritning = bilder.find((b) => b.typ === 'planritning') ?? null
-  const visningar = h.visningar.map(({ platser, anmalda, ...v }) => ({ ...v, fullbokad: platser !== null && anmalda >= platser }))
+  const visningar = h.visningar.filter((v) => !v.borta).map(({ platser, anmalda, borta: _, ...v }) => ({ ...v, fullbokad: platser !== null && anmalda >= platser }))
   return { ...h, foton, planritning, bild: foton[0] ?? planritning, visningar }
 }
 
@@ -112,6 +122,8 @@ export type AdminRad = {
   /** Bilder som inte syns för besökare eftersom de saknar rum och beskrivning. */
   utanRum: number
   visningar: number
+  /** Kommande visningar som har försvunnit hos Mäklarringen fast någon har anmält sig. */
+  borta: number
   /** Hemmet finns inte längre hos Mäklarringen och mäklaren har inte svarat på vad som ska hända. */
   saknas: boolean
 }
@@ -124,7 +136,9 @@ export const adminLista = (db: Koppling, vem: string): Promise<Adminlista> =>
       `select l.id, l.titel, l.tillagg, l.omrade, l.status, coalesce(l.publicerad <= now(), false) as syns,
          l.kall_id is not null as "franMaklarringen", ${BILDER} -> 0 as bild,
          (select count(*)::int from listing_images i where i.listing_id = l.id and i.alt_text = '') as "utanRum",
-         (select count(*)::int from viewings v where v.listing_id = l.id and v.slut > now()) as visningar,
+         (select count(*)::int from viewings v where v.listing_id = l.id and v.slut > now() and v.dold is null) as visningar,
+         (select count(*)::int from viewings v where v.listing_id = l.id and v.slut > now() and v.dold is not null
+           and exists (select from leads a where a.viewing_id = v.id)) as borta,
          l.saknas_sedan is not null and l.saknas_besvarad is null and l.publicerad is not null and l.status <> 'sald' as saknas
        from listings l where (select intern.ar_agent()) order by l.ordning, l.kallordning`,
     )
@@ -156,8 +170,19 @@ export const laggTillHem = (db: Koppling, vem: string, h: Pick<Hemfalt, 'titel' 
 /** Lägger till i listan över det mäklaren har ändrat själv. */
 const blirEgna = (nr: number) => `egna = array(select distinct x from unnest(egna || $${nr}::text[]) x order by x)`
 
-export const sparaHem = (db: Koppling, vem: string, id: string, falt: Partial<Hemfalt>): Promise<boolean> =>
+/**
+ * Sparar fälten som mäklaren har ändrat. Med `fran`, det som stod i formuläret innan, sparas inget om någon annan
+ * enhet eller en hämtning har hunnit ändra samma fält. Då är svaret 'krock', så att mäklaren får se båda.
+ */
+export const sparaHem = (db: Koppling, vem: string, id: string, falt: Partial<Hemfalt>, fran?: Partial<Formular>): Promise<boolean | 'krock'> =>
   som(db, vem, async () => {
+    if (fran) {
+      await db.query('select 1 from listings where id = $1 for no key update', [id])
+      const hem = await lasAdminHem(db, id)
+      if (!hem) return false
+      const nu = tillFormular(hem)
+      if (FALT.some((k) => k in fran && !sammaFalt(k, fran[k], nu[k]))) return 'krock'
+    }
     const { egenskaper, ...ovriga } = falt
     const varden: unknown[] = [id, (Object.keys(falt) as (keyof Hemfalt)[]).flatMap(kolumner)]
     const satt = kolumnvarden(ovriga).map(([namn, varde]) => {
@@ -231,12 +256,20 @@ export const laggTillBild = (db: Koppling, vem: string, hem: string, b: NyBild):
     return rows[0].id
   })
 
-/** Bildtexten är mäklarens egen beskrivning, eller rummet och hemmets namn. Utan någon av dem syns bilden inte för besökare. */
-export const sparaBild = (db: Koppling, vem: string, id: string, { rum, egen }: { rum: string; egen: string }): Promise<boolean> =>
+/**
+ * Bildtexten är mäklarens egen beskrivning, eller rummet och hemmets namn. Utan någon av dem syns bilden inte för
+ * besökare. Bara det som skickas med ändras, så att en sida som stått öppen länge inte skriver över det andra.
+ */
+export const sparaBild = (db: Koppling, vem: string, id: string, nytt: { rum?: string; egen?: string }): Promise<boolean> =>
   som(db, vem, async () => {
-    const { rows } = await db.query('select i.listing_id as hem, i.typ, i.ordning, l.titel from listing_images i join listings l on l.id = i.listing_id where i.id = $1', [id])
+    const { rows } = await db.query(
+      `select i.listing_id as hem, i.typ, i.ordning, i.rum, i.alt_text as alt, l.titel
+       from listing_images i join listings l on l.id = i.listing_id where i.id = $1 for no key update`,
+      [id],
+    )
     if (!rows[0]) return false
     const { hem, typ, ordning, titel } = rows[0]
+    const { rum = rows[0].rum ?? '', egen = egenText(rows[0].alt, titel) } = nytt
     // Bilder från importen kan sakna rum. De behåller sin sort om inget rum har valts.
     const nyTyp = rum ? (rum === PLANRITNING ? 'planritning' : 'foto') : typ
     await db.query(EGNA_BILDER, [hem, ['bilder']])
@@ -272,15 +305,18 @@ export const raderaBild = (db: Koppling, vem: string, id: string): Promise<strin
 
 export const lokalTid = (nr: number) => `$${nr}::timestamp at time zone 'Europe/Stockholm'`
 
-/** Lägger till eller ändrar en visning. En ändrad tid följer inte längre Mäklarringen. Null om hemmet redan har en visning som börjar då. */
+/** Lägger till eller ändrar en visning. En ändrad tid följer inte längre Mäklarringen, och en som var borta där syns igen. Null om hemmet redan har en visning som börjar då. */
 export async function sparaVisning(db: Koppling, vem: string, hem: string, v: NyVisning, id?: string): Promise<string | null> {
   const varden = [`${v.dag} ${v.fran}`, `${v.dag} ${v.till}`, v.platser, hem]
   try {
     return await som(db, vem, async () => {
+      // En hämtning som pågår samtidigt får vänta, annars kan båda lägga till samma tid.
+      await db.query('select 1 from listings where id = $1 for no key update', [hem])
       const { rows } = id
         ? await db.query(
             `update viewings set start = ${lokalTid(1)}, slut = ${lokalTid(2)}, platser = $3,
-               kall_id = case when start = ${lokalTid(1)} and slut = ${lokalTid(2)} then kall_id end
+               dold = null,
+               kall_id = case when dold is null and start = ${lokalTid(1)} and slut = ${lokalTid(2)} then kall_id end
              where listing_id = $4 and id = $5 returning id`,
             [...varden, id],
           )
@@ -288,7 +324,7 @@ export async function sparaVisning(db: Koppling, vem: string, hem: string, v: Ny
       return rows[0]?.id ?? null
     })
   } catch (fel) {
-    if (arKod(fel, '23505')) return null
+    if (arKod(fel, '23P01')) return null
     throw fel
   }
 }

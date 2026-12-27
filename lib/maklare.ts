@@ -105,6 +105,10 @@ export function lasFalt(v: Record<string, unknown>): { falt: Partial<Hemfalt> } 
   return Object.keys(fel).length ? { fel } : { falt }
 }
 
+/** Jämför två uppgifter som de skulle sparas, så att "4 995 000 kr" och "4995000" räknas som samma. */
+export const sammaFalt = (k: keyof Hemfalt, a: unknown, b: unknown) =>
+  JSON.stringify(lasEtt(REGLER[k], a)) === JSON.stringify(lasEtt(REGLER[k], b))
+
 const siffror = (n: number | null) => (n === null ? '' : Number.isInteger(n) ? heltal(n).replace(/\u00a0/g, ' ') : decimal(n))
 
 export const tillFormular = (h: Hemfalt): Formular => ({
@@ -162,6 +166,9 @@ export const RUM = [
 /** Beskrivningen läses upp för den som inte ser bilden. Rummet räcker, men en egen beskrivning är bättre. */
 export const altText = (rum: string, egen: string, titel: string) =>
   stada(egen) || (rum && rum !== ANNAT ? `${rum}, ${titel}` : '')
+
+/** Mäklarens egen beskrivning. Tomt när texten bara följer av rummet, så att den byts när rummet byts. */
+export const egenText = (alt: string, titel: string) => (RUM.some((r) => altText(r, '', titel) === alt) ? '' : alt)
 
 export type Visningsfalt = 'dag' | 'fran' | 'till' | 'platser'
 export type NyVisning = { dag: string; fran: string; till: string; platser: number | null }

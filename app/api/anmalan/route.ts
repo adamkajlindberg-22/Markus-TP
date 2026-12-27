@@ -1,4 +1,3 @@
-import { revalidateTag } from 'next/cache'
 import { after } from 'next/server'
 import { mejlaAnmalan, mejlaResten, sparaAnmalan } from '@/lib/anmalan-sql.ts'
 import { lasAnmalan } from '@/lib/anmalan.ts'
@@ -7,6 +6,7 @@ import { innanforGransen } from '@/lib/grans.ts'
 import { avsandare, lasJson, svara } from '@/lib/http.ts'
 import { kravInloggning } from '@/lib/inloggning.ts'
 import { mejlaMarkus } from '@/lib/post.ts'
+import { visaAndringen } from '@/lib/visa-andringen.ts'
 
 /** Den inloggades id. En anmälan ska gå fram även om inloggningen strular, då utan koppling till kontot. */
 async function avsandarkonto(req: Request) {
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     }
     const konto = await avsandarkonto(req)
     const svar = await med((db) => sparaAnmalan(db, anmalan, konto))
-    if (anmalan.visning) revalidateTag('hem', { expire: 0 })
+    if (anmalan.visning) visaAndringen()
     if (svar !== 'sparad') {
       const visning = svar === 'full' ? 'Den visningen är fullbokad. Välj en annan tid.' : 'Den tiden finns inte längre. Välj en annan.'
       return svara({ fel: 'Tiden går inte att välja.', falt: { visning } }, 409)

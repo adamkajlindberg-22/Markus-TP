@@ -16,9 +16,15 @@ test('en ifylld anmälan städas och godkänns', () => {
   assert.deepEqual(lasAnmalan(BRA), {
     anmalan: {
       id: ID, typ: 'visning', hem: 'stationsvagen-12', namn: 'Eva Test', epost: 'Eva@Example.test', telefon: null,
-      meddelande: 'När kan jag komma?', visning: null,
+      meddelande: 'När kan jag komma?', visning: null, rattar: [],
     },
   })
+})
+
+test('bara riktiga id följer med som tidigare försök', () => {
+  const svar = lasAnmalan({ ...BRA, rattar: [ID, 'x', 5, null] })
+  assert.deepEqual('anmalan' in svar && svar.anmalan.rattar, [ID])
+  assert.deepEqual(fel({ rattar: 'x' }), [])
 })
 
 test('varje fält som saknas får ett eget besked', () => {

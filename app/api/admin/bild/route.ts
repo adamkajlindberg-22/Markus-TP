@@ -1,10 +1,10 @@
-import { revalidateTag } from 'next/cache'
 import { laggUpp, taBortFiler } from '@/lib/bildlager.ts'
 import { med } from '@/lib/databas.ts'
 import { forminska } from '@/lib/forminska.ts'
 import { arUuid, svara } from '@/lib/http.ts'
 import { laggTillBild } from '@/lib/maklare-sql.ts'
 import { kravMaklareApi } from '@/lib/vakt.ts'
+import { visaAndringen } from '@/lib/visa-andringen.ts'
 
 const MAX_STORLEK = 20_000_000
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const fil = await laggUpp(hem, bild.data)
     try {
       const id = await med((db) => laggTillBild(db, vem, hem, { typ: 'foto', fil, alt: '', rum: null, bredd: bild.bredd, hojd: bild.hojd }))
-      revalidateTag('hem', { expire: 0 })
+      visaAndringen()
       return svara({ id })
     } catch (fel) {
       await taBortFiler([fil])

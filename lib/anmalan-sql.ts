@@ -5,7 +5,9 @@ export type Skicka = (a: SparadAnmalan) => Promise<void>
 
 /**
  * Sparar anmälan. Samma id en gång till ändrar ingenting. Har kontot hunnit raderas sparas den utan koppling.
- * Visningen är låst under tiden, så den sista platsen går bara till en. Svarar 'full' när platserna är slut
+ * Visningen är låst under tiden, så den sista platsen går bara till en. Den som rättar sin anmälan behåller sin
+ * plats om id:t på ett tidigare försök följer med. Mejladressen räcker inte, för då kunde vem som helst prova sig
+ * fram till vilka som har bokat. Svarar 'full' när platserna är slut
  * och 'borta' när tiden inte längre går att välja. Då sparas inget, så att besökaren kan välja en annan.
  */
 export async function sparaAnmalan(db: Koppling, a: Anmalan, anvandare: string | null): Promise<'sparad' | 'full' | 'borta'> {
@@ -25,15 +27,13 @@ async function sparaIOppen(db: Koppling, a: Anmalan, anvandare: string | null) {
     if ((await db.query('select 1 from public.leads where id = $1', [a.id])).rows.length) return 'sparad'
     const { rows } = await db.query(
       `select 1 from public.viewings v join public.listings l on l.id = v.listing_id
-       where v.id = $1 and l.slug = $2 and l.publicerad <= now() and v.slut > now() for update of v`,
+       where v.id = $1 and l.slug = $2 and l.publicerad <= now() and l.status <> 'sald' and v.dold is null and v.slut > now() for update of v`,
       [a.visning, a.hem],
     )
     if (!rows.length) return 'borta'
     const plats = await db.query(
-      `select intern.fullbokad($1) and not exists (
-         select from public.leads where viewing_id = $1 and coalesce(lower(epost), telefon) = coalesce(lower($2), $3)
-       ) as slut`,
-      [a.visning, a.epost, a.telefon],
+      'select intern.fullbokad($1) and not exists (select from public.leads where viewing_id = $1 and id = any ($2::uuid[])) as slut',
+      [a.visning, a.rattar],
     )
     if (plats.rows[0].slut) return 'full'
   }
