@@ -65,6 +65,6 @@ test('när alla hem är svepta visas favoriterna och en väg till Markus', async
 
 test('Läs mer öppnar hemmets sida', async ({ page }) => {
   await ga(page, '/svep')
-  await page.getByRole('button', { name: 'Läs mer om hemmet' }).click()
+  await page.getByRole('link', { name: 'Läs mer om Boulevarden 21, fyran' }).click()
   await expect(page).toHaveURL('/hem/boulevarden-21-fyra')
 })

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { nyAdress } from '../../lib/gamla-lankar.ts'
 import { kortklass } from '../../lib/rutnat.ts'
-import { husPaKartan, nalText, rubrikForHus, utanHus } from '../../lib/kvarter.ts'
+import { husPaKartan, nalNamn, nalText, rubrikForHus, utanHus } from '../../lib/kvarter.ts'
 import { mejl } from '../../lib/mejl.ts'
 import { hemJsonLd } from '../../lib/strukturerad-data.ts'
 import { HEM, hem } from '../stod/hem.ts'
@@ -77,4 +77,11 @@ test('strukturerad data innehåller bara uppgifter som finns', () => {
   const utan = hemJsonLd({ ...hem('taby-park-hogst-upp'), bilder: [], rubrik: null }, 'https://exempel.se')
   assert.equal('offers' in utan, false)
   assert.equal('streetAddress' in utan.mainEntity.address, false)
+})
+
+test('nålens upplästa namn börjar med texten som syns, så att röststyrning hittar den', () => {
+  const ett = [hem('norra-parkpromenaden-37')]
+  assert.equal(nalNamn(ett), 'N. Parkpromenaden 37, 1 hem')
+  const flera = [hem('parkallen-3-van-2'), hem('parkallen-13'), hem('parkallen-3-van-3')]
+  assert.equal(nalNamn(flera), 'Parkallén, 3 hem: Parkallén 3, Parkallén 13')
 })

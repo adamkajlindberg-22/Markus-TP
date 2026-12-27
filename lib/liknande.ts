@@ -8,7 +8,7 @@ const likhet = (a: HemKort, b: HemKort) =>
   Number(a.status === b.status) -
   Math.abs((a.boarea ?? VANLIG_YTA) - (b.boarea ?? VANLIG_YTA)) / 20
 
-export const liknande = (h: HemKort, alla: HemKort[]) =>
+export const liknande = <T extends HemKort>(h: HemKort, alla: T[]): T[] =>
   alla
     .filter((x) => x.slug !== h.slug)
     .sort((a, b) => a.kallordning - b.kallordning)

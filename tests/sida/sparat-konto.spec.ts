@@ -9,7 +9,7 @@ test('ett tomt Sparat säger vad man kan göra', async ({ page }) => {
 test('två hem går att jämföra, med pris per kvadratmeter', async ({ page }) => {
   await medMinne(page, { saved: ['stationsvagen-12', 'boulevarden-27', 'boulevarden-51', 'parkallen-13'] })
   await ga(page, '/sparat')
-  const kryss = page.getByLabel('Jämför')
+  const kryss = page.getByRole('checkbox', { name: 'Jämför' })
   await kryss.nth(0).check()
   await expect(page.locator('.cmp')).toHaveCount(0)
   await kryss.nth(1).check()

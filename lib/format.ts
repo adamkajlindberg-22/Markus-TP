@@ -39,3 +39,14 @@ export const datum = (iso: string) => {
   const [ar, manad, dag] = iso.slice(0, 10).split('-').map(Number)
   return `${dag} ${MANADER[(manad ?? 1) - 1]} ${ar}`
 }
+
+/** Kortar mellan två ord så att texten med avslutande punkter ryms i `max` tecken. */
+export const korta = (text: string, max: number) => {
+  if (text.length <= max) return text
+  const bit = text.slice(0, max)
+  return `${bit.slice(0, bit.lastIndexOf(' ')).replace(/[\s,.;:–-]+$/, '')}…`
+}
+
+/** Texten som sökmotorer och delade länkar visar under hemmets namn. */
+export const sokbeskrivning = (h: HemKort, rubrik: string | null) =>
+  korta([`${namn(h)}, ${undertext(h)}.`, h.pris && `${pris(h)}.`, rubrik].filter(Boolean).join(' '), 160)

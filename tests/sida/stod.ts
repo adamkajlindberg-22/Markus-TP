@@ -36,7 +36,10 @@ export const medMinne = (page: Page, minne: object) =>
   }, minne)
 
 /** Väntar tills sidan svarar på klick. */
-export const redo = (page: Page) => page.locator('html[data-redo]').waitFor({ state: 'attached' })
+export const redo = (page: Page) =>
+  page.waitForFunction(() =>
+    [...document.querySelectorAll('.top a, main a, main button')].every((e) => Object.keys(e).some((k) => k.startsWith('__reactProps'))),
+  )
 
 export const ga = async (page: Page, adress: string) => {
   const svar = await page.goto(adress)

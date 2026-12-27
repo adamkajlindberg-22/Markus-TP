@@ -11,7 +11,7 @@ test('flikarna visar rätt antal och filtrerar', async ({ page }) => {
 
 test('prisfiltret säger att hem utan pris är dolda', async ({ page }) => {
   await ga(page, '/hem?status=salu')
-  await page.getByLabel('Högsta pris').selectOption('2000000')
+  await page.getByRole('combobox', { name: 'Högsta pris' }).selectOption('2000000')
   await expect(page.locator('#hits')).toHaveText('1 hem. Hem utan angivet pris visas inte när du filtrerar på pris.')
 })
 
@@ -34,7 +34,7 @@ test('ingen träff leder vidare till Markus', async ({ page }) => {
 
 test('sorteringen lägger lägsta pris först', async ({ page }) => {
   await ga(page, '/hem')
-  await page.getByLabel('Sortera').selectOption({ label: 'Lägsta pris' })
+  await page.getByRole('combobox', { name: 'Sortera' }).selectOption({ label: 'Lägsta pris' })
   await expect(page.locator('.card h2').first()).toHaveText('Toftesta By, lott 39')
   await expect(page).toHaveURL('/hem?sortera=lagsta-pris')
 })
@@ -73,8 +73,8 @@ test('hjärtat sparar hemmet och räknaren följer med', async ({ page }) => {
   const hjarta = page.getByRole('button', { name: 'Spara Boulevarden 21, fyran' })
   await hjarta.click()
   await expect(hjarta).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('[data-count]:visible')).toHaveText('1')
-  await expect(page.getByRole('status').filter({ hasText: 'Hemmet är sparat' })).toBeVisible()
+  await expect(page.locator('.cnt:visible')).toHaveText('1')
+  await expect(page.getByRole('status').getByText('Hemmet är sparat')).toBeVisible()
   expect((await minnet(page)).saved).toEqual(['boulevarden-21-fyra'])
 })
 
@@ -85,7 +85,7 @@ test('en sparad sökning går att köra igen från kontot', async ({ page }) => 
   await ga(page, '/konto')
   const rad = page.locator('.ss')
   expect(slat(await rad.textContent())).toContain(`${antal} hem`)
-  await rad.getByRole('button', { name: 'Täby Park, 1 rum', exact: true }).click()
+  await rad.getByRole('link', { name: 'Täby Park, 1 rum' }).click()
   await expect(page).toHaveURL('/hem?omrade=T%C3%A4by+Park&rum=1')
   await expect(page.locator('.card')).toHaveCount(antal)
 })

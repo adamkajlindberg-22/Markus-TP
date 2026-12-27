@@ -1,4 +1,4 @@
-import { HEM, baraDator, expect, slat, test } from './stod.ts'
+import { HEM, baraDator, expect, test } from './stod.ts'
 
 test.beforeEach(({}, info) => baraDator(info.project.name))
 
@@ -27,7 +27,7 @@ test('varje hem har egen beskrivning, delningsbild och strukturerad data', async
   for (const h of HEM) {
     const html = await (await request.get(`/hem/${h.slug}`)).text()
     beskrivningar.add(html.match(/<meta name="description" content="([^"]+)"/)![1]!)
-    expect(html).toContain(`<link rel="canonical" href="http://localhost:3000/hem/${h.slug}"`)
+    expect(html).toMatch(new RegExp(`<link rel="canonical" href="https?://[^"/]+/hem/${h.slug}"`))
     expect(html, h.slug).toMatch(new RegExp(`property="og:image" content="[^"]*/hem/${h.slug}/opengraph-image`))
     const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)![1]!)
     expect(data['@type']).toBe('RealEstateListing')
@@ -54,7 +54,9 @@ test('sajtkartan har alla hem men inga privata sidor', async ({ request }) => {
   expect(xml).not.toMatch(/konto|sparat/)
 })
 
-test('sidan ber Google vänta tills lanseringen är godkänd', async ({ request }) => {
-  expect(slat(await (await request.get('/robots.txt')).text())).toContain('Disallow: /')
-  expect(await (await request.get('/')).text()).toMatch(/<meta name="robots" content="noindex/)
+test('sidan ber sökmotorer vänta tills lanseringen är godkänd', async ({ request }) => {
+  for (const adress of ['/', '/hem', '/hem/boulevarden-51', '/kvarteret']) {
+    expect(await (await request.get(adress)).text(), adress).toMatch(/<meta name="robots" content="noindex/)
+  }
+  expect(await (await request.get('/robots.txt')).text()).not.toContain('Sitemap')
 })

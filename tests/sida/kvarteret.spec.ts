@@ -32,3 +32,42 @@ test('varje hem går att nå från kartsidan', async ({ page }) => {
   expect(lankar.size).toBe(19)
   await expect(page.locator('.osm')).toContainText('OpenStreetMap')
 })
+
+test('nålarna täcker inte varandra', async ({ page }) => {
+  await ga(page, '/kvarteret')
+  const nalar = await page.locator('.pin').evaluateAll((alla) =>
+    alla.map((n) => {
+      const { left, right, top, bottom } = n.getBoundingClientRect()
+      return { text: n.textContent, left, right, top, bottom }
+    }),
+  )
+  const krockar = nalar.flatMap((a, i) =>
+    nalar
+      .slice(i + 1)
+      .filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+      .map((b) => `${a.text} och ${b.text}`),
+  )
+  expect(krockar).toEqual([])
+})
+
+test('varje nål sitter vid sitt hus', async ({ page }) => {
+  await ga(page, '/kvarteret')
+  const nalar = page.locator('.pin')
+  const antal = await nalar.count()
+  expect(antal).toBeGreaterThan(0)
+  for (let i = 0; i < antal; i++) {
+    await nalar.nth(i).click()
+    const avstand = await page.evaluate(() => {
+      const nal = document.querySelector('.pin[aria-pressed=true]')!.getBoundingClientRect()
+      const hus = document.querySelector('.map path.on')!.getBoundingClientRect()
+      const x = nal.left + nal.width / 2
+      return {
+        isidled: Math.max(hus.left - x, x - hus.right, 0),
+        uppat: Math.max(hus.top - nal.bottom, nal.top - hus.bottom, 0),
+      }
+    })
+    const text = await nalar.nth(i).textContent()
+    expect(avstand.isidled, `${text} i sidled`).toBeLessThan(12)
+    expect(avstand.uppat, `${text} i höjdled`).toBeLessThan(12)
+  }
+})

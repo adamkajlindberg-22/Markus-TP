@@ -5,7 +5,7 @@
       "slug": "norra-parkpromenaden-37",
       "form": "M587 237L627 213L611 203L571 226Z",
       "nal_x": 599,
-      "nal_y": 203,
+      "nal_y": 198,
       "lage_ungefarligt": false,
       "ordning": 1
     },
@@ -21,7 +21,7 @@
       "slug": "boulevarden-21-27",
       "form": "M768 264L790 251L789 249L831 224L843 222L844 224L872 219L865 204L819 212L750 251Z",
       "nal_x": 817,
-      "nal_y": 204,
+      "nal_y": 199,
       "lage_ungefarligt": false,
       "ordning": 3
     },
@@ -29,7 +29,7 @@
       "slug": "boulevarden-46",
       "form": "M685 251L670 241L629 265L644 274Z",
       "nal_x": 657,
-      "nal_y": 241,
+      "nal_y": 245,
       "lage_ungefarligt": false,
       "ordning": 4
     },
@@ -61,7 +61,7 @@
       "slug": "vinnarcirkeln-15",
       "form": "M714 549L727 513L741 505L723 493L719 496L704 504L690 546Z",
       "nal_x": 707,
-      "nal_y": 620,
+      "nal_y": 591,
       "lage_ungefarligt": true,
       "ordning": 8
     },

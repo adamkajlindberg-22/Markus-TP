@@ -19,8 +19,8 @@ const forkorta = (t: string) =>
 export const nalText = (hem: HemKort[]) =>
   hem.length > 1 ? `${hem[0]!.titel.replace(/ \d.*/, '')}, ${hem.length} hem` : forkorta(hem[0]!.titel)
 
-/** Uppläst namn på nålen: alla adresser och antal hem. */
-export const nalNamn = (hem: HemKort[]) => `${unika(hem).join(', ')}, ${hem.length} hem`
+/** Uppläst namn på nålen. Det börjar med texten som syns, så att röststyrning hittar rätt. */
+export const nalNamn = (hem: HemKort[]) => nalText(hem) + (hem.length > 1 ? `: ${unika(hem).join(', ')}` : ', 1 hem')
 
 export const rubrikForHus = (hem: HemKort[]) => {
   const t = unika(hem)
