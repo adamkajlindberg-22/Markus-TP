@@ -72,14 +72,16 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   `anon`, så bara publicerade hem syns. Kontots uppgifter läses och ändras i databasen som den
   inloggade användaren, så en miss i koden kan inte visa någon annans uppgifter.
 - **Inloggning.** Mejlet har en länk och en kod. Länken öppnar en sida med en knapp, eftersom
-  mejlprogram kan öppna länkar i förväg och annars skulle förbruka dem. Nycklarna ligger i kakor som
-  sidans skript inte kommer åt.
+  mejlprogram kan öppna länkar i förväg och annars skulle förbruka dem. Adressen står efter # i länken
+  och visas på sidan. Servern nekar länken om adressen inte stämmer, så att ingen luras in på någon
+  annans konto. Nycklarna ligger i kakor som sidans skript inte kommer åt.
 - **Det besökaren sparar** ligger alltid i webbläsaren, så sidan fungerar utan konto och uppkoppling.
   För den som är inloggad läggs varje ändring också i en kö som skickas till kontot
   (`components/minnet.ts`). Vid första inloggningen slås båda sidor ihop (`slaIhop` i `lib/konto.ts`).
+  En flik i taget pratar med kontot. Ändras samma anteckning på två enheter gäller den som skickas sist.
 - **Anmälningar** sparas i `leads` innan de mejlas till `ANMALAN_TILL`. Går mejlet inte iväg får
-  besökaren veta det, och anmälan skickas igen vid nästa anmälan eller med
-  `npm run anmalningar:skicka`.
+  besökaren veta det. Servern försöker igen när den startar och sedan var femte minut
+  (`lib/omtag.ts`), och `npm run anmalningar:skicka` gör det för hand.
 - **Skräppost.** Ett dolt fält stoppar robotar. Dessutom finns gränser per timme: tio anmälningar per
   avsändare, fem inloggningsmejl per adress och tio försök per kod.
 - **Rollen agent**, som får läsa anmälningar, sätts för hand i databasen och går inte att ändra från
@@ -97,8 +99,9 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   särskilt att radera ett konto, eftersom det tar bort en rad i Supabases egen tabell `auth.users`.
 - **Nätadresser.** Gränserna för antal försök läser `x-forwarded-for`. Driftmiljön måste skriva över
   det värdet, annars kan avsändaren hitta på det.
-- **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när han har sagt ja. Låt driftmiljön
-  köra `npm run anmalningar:skicka` regelbundet.
+- **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja. Stänger
+  driftmiljön av servern när ingen besöker sidan måste den köra `npm run anmalningar:skicka`
+  regelbundet, annars kan en försenad anmälan bli liggande.
 - **Integritet.** Texten vid formuläret, integritetstexten och hur länge anmälningar sparas ska
   godkännas av Mäklarringen innan formulären tar emot riktiga uppgifter. Inget raderas automatiskt än.
 - Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` ska stämmas av med Finansinspektionen och

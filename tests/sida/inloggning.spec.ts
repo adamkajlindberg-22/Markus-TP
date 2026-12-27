@@ -50,6 +50,8 @@ test('länken i mejlet loggar in först när man trycker på knappen', async ({ 
   // Mejlprogram öppnar ofta länkar i förväg för att leta virus. Det får inte förbruka länken.
   for (let i = 0; i < 3; i++) expect((await request.get(lank)).status()).toBe(200)
   await ga(page, lank)
+  // Den som har fått någon annans länk ska se vems konto det gäller innan något flyttas dit.
+  await expect(page.getByRole('main')).toContainText(`logga in som ${epost}`)
   await page.getByRole('main').getByRole('button', { name: 'Logga in' }).click()
   await expect(page).toHaveURL('/konto')
   await expect(page.locator('h1')).toHaveText('Hej Eva')
@@ -98,6 +100,22 @@ test('utloggning tömmer webbläsaren, och inloggning hämtar tillbaka allt', as
 
 test.describe('när nätet bryts', () => {
   test.use({ natavbrott: true })
+
+  test('två flikar tappar inte varandras ändringar', async ({ page, context }) => {
+    await loggaIn(page, nyEpost())
+    await ga(page, '/hem/stationsvagen-12')
+    const flik = await context.newPage()
+    await ga(flik, '/hem/boulevarden-51')
+    await synkat(flik)
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Spara hemmet' }).click()
+    await page.close()
+    await flik.getByRole('button', { name: 'Spara hemmet' }).click()
+    expect(await flik.evaluate(() => JSON.parse(localStorage.getItem('lindhe-konto')!).ko.length)).toBe(2)
+    await context.setOffline(false)
+    await synkat(flik)
+    expect((await minnet(flik)).saved).toEqual(['boulevarden-51', 'stationsvagen-12'])
+  })
 
   test('det man ändrar utan uppkoppling sparas när den kommer tillbaka', async ({ page, context }) => {
     await loggaIn(page, nyEpost())
@@ -213,4 +231,101 @@ test('det går inte att gissa sig fram till koden', async ({ request }) => {
     expect(svar.status()).toBe(400)
   }
   expect((await request.post('/api/inloggning', { headers: nyAvsandare(), data: { epost, kod } })).status()).toBe(429)
+})
+
+test('mejlet kan beställas på datorn och länken öppnas i mobilen', async ({ page, browser }) => {
+  const epost = nyEpost()
+  await ga(page, '/logga-in')
+  await page.getByLabel('Mejladress').fill(epost)
+  await page.getByRole('button', { name: 'Skicka inloggningsmejl' }).click()
+  const mobil = await enhet(browser, 'mobil')
+  await ga(mobil, (await inloggningsmejl(epost)).lank)
+  await mobil.getByRole('main').getByRole('button', { name: 'Logga in' }).click()
+  await expect(mobil.getByText(`Inloggad som ${epost}`)).toBeVisible()
+})
+
+test('en avklippt länk säger vad man kan göra', async ({ page }) => {
+  await ga(page, '/logga-in/bekrafta?lank=x')
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Länken är inte hel')
+  await expect(page.getByRole('main').getByRole('link', { name: 'Skicka ett nytt mejl' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Logga in' })).toBeHidden()
+})
+
+test('en länk går bara att använda för adressen den skickades till', async ({ request }) => {
+  const epost = nyEpost()
+  await request.post('/api/inloggning', { data: { epost } })
+  const lank = new URL((await inloggningsmejl(epost)).lank, 'http://x').searchParams.get('lank')!
+  expect((await request.post('/api/inloggning', { data: { lank } })).status()).toBe(400)
+  const svar = await request.post('/api/inloggning', { data: { lank, epost: nyEpost() } })
+  expect(svar.status()).toBe(400)
+  expect((await svar.json()).fel).toContain('en annan mejladress')
+  expect((await request.storageState()).cookies).toEqual([])
+  expect((await request.get('/api/konto/uppgifter')).status()).toBe(401)
+})
+
+for (const las of [true, false]) {
+  test(`ett sent svar i en annan flik fyller inte webbläsaren igen efter utloggning, ${las ? 'med' : 'utan'} stöd för lås`, async ({ page, context }) => {
+    if (!las) await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }))
+    await medMinne(page, { saved: ['boulevarden-51'], notes: { 'boulevarden-51': 'Evas hemlighet' } })
+    await loggaIn(page, nyEpost())
+    const flik = await context.newPage()
+    await ga(flik, '/hem/stationsvagen-12')
+    await synkat(flik)
+    let framme = () => {}
+    const pavag = new Promise<void>((r) => (framme = r))
+    await flik.route('/api/konto', async (r) => {
+      const svar = await r.fetch()
+      framme()
+      await new Promise((klart) => setTimeout(klart, 1500))
+      await r.fulfill({ response: svar })
+    })
+    await flik.getByRole('button', { name: 'Spara hemmet' }).click()
+    await pavag
+    await page.getByRole('button', { name: 'Logga ut' }).click()
+    await expect(page.getByText('Du är inte inloggad.')).toBeVisible()
+    await page.waitForTimeout(2000)
+    expect(await minnet(page)).toMatchObject({ saved: [], notes: {} })
+    expect(await page.evaluate(() => localStorage.getItem('lindhe-konto'))).toBeNull()
+  })
+}
+
+test('ändringar som inte hann skickas väntar på sin ägare när någon annan loggar in', async ({ page, context }) => {
+  const [eva, annan] = [nyEpost(), nyEpost()]
+  await loggaIn(page, eva)
+  await context.clearCookies()
+  await ga(page, '/hem/stationsvagen-12')
+  await page.getByRole('button', { name: 'Spara hemmet' }).click()
+  await page.getByLabel('Anteckningar om').fill('Skrivet efter utloggningen')
+  await ga(page, '/logga-in')
+  await expect(page.getByRole('main')).toContainText(`logga in som ${eva}`)
+  await loggaIn(page, annan)
+  expect(await minnet(page)).toMatchObject({ saved: [], notes: {} })
+  await page.getByRole('button', { name: 'Logga ut' }).click()
+  await expect(page.getByText('Du är inte inloggad.')).toBeVisible()
+  await loggaIn(page, eva, 2)
+  expect(await minnet(page)).toMatchObject({ saved: ['stationsvagen-12'], notes: { 'stationsvagen-12': 'Skrivet efter utloggningen' } })
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(['lindhe-konto', 'lindhe-v1'])
+})
+
+for (const knapp of ['Ladda ner mina uppgifter', 'Radera kontot och allt sparat']) {
+  test(`har inloggningen gått ut säger ${knapp} att man ska logga in igen`, async ({ page, context }) => {
+    await medMinne(page, { saved: ['boulevarden-51'] })
+    await loggaIn(page, nyEpost())
+    await context.clearCookies({ name: /^sb-/ })
+    await page.getByRole('button', { name: knapp }).click()
+    if (knapp.startsWith('Radera')) await page.getByRole('button', { name: 'Tryck igen för att radera allt' }).click()
+    await expect(page.getByRole('status')).toContainText('Logga in igen')
+    await expect(page.getByText('Du har loggats ut.', { exact: true })).toBeVisible()
+    expect((await minnet(page)).saved).toEqual(['boulevarden-51'])
+  })
+}
+
+test('pekar kakan på fel konto rättar sidan det själv', async ({ page, context }) => {
+  const epost = nyEpost()
+  await medMinne(page, { saved: ['boulevarden-51'] })
+  await loggaIn(page, epost)
+  await context.addCookies([{ name: 'konto', value: '00000000-0000-4000-8000-000000000000', url: 'http://127.0.0.1:3100' }])
+  await ga(page, '/konto')
+  await expect(page.getByText(`Inloggad som ${epost}`)).toBeVisible()
+  expect((await minnet(page)).saved).toEqual(['boulevarden-51'])
 })

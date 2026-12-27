@@ -29,3 +29,11 @@ export async function tillfalligDatabas(namn: string) {
 }
 
 export const fyllMedHem = async (db: Client) => importera(db, await lasDatafiler())
+
+/** En koppling till i samma databas, för att prova två saker samtidigt. */
+export async function nyKoppling(db: Client) {
+  const { host, port, user, database } = db
+  const ny = new Client({ host, port, user, database })
+  await ny.connect()
+  return ny
+}

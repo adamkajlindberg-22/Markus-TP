@@ -2,6 +2,7 @@
 import { andringar, koa, lasAndringar, medKonto, tillampa, type Andring, type Kontominne } from '@/lib/konto.ts'
 import { MINNESNYCKEL, TOMT_MINNE, arObjekt, las, type Minne } from '@/lib/minne.ts'
 import { lagring } from './lagring'
+import { paborjade } from './paborjat'
 
 export { useKlar } from './lagring'
 
@@ -24,8 +25,17 @@ function lasKonto(json: string | null): Konto | null {
   return { id: v.id, epost: String(v.epost ?? ''), ko: lasAndringar(v.ko) ?? [], utgangen: v.utgangen === true }
 }
 
+/** Ändringar som inte hann skickas innan någon annan loggade in, per konto. */
+type Vantande = Record<string, Andring[]>
+
+function lasVantande(json: string | null): Vantande | null {
+  const v: unknown = json && JSON.parse(json)
+  return arObjekt(v) ? Object.fromEntries(Object.entries(v).map(([id, ko]) => [id, lasAndringar(ko) ?? []])) : null
+}
+
 const minne = lagring<Minne>(MINNESNYCKEL, las, TOMT_MINNE)
 const konto = lagring<Konto | null>('lindhe-konto', lasKonto, null)
+const vantande = lagring<Vantande | null>('lindhe-vantar', lasVantande, null)
 
 export const useMinne = minne.use
 export const useKonto = konto.use
@@ -45,6 +55,19 @@ export function andra(gor: (m: Minne) => Minne) {
 const glom = () => {
   konto.satt(null)
   minne.satt(TOMT_MINNE)
+  paborjade.clear()
+}
+
+function lagUndan(id: string, ko: Andring[]) {
+  const { [id]: _, ...andras } = vantande.hamta() ?? {}
+  const alla = ko.length ? { ...andras, [id]: ko } : andras
+  vantande.satt(Object.keys(alla).length ? alla : null)
+}
+
+/** Markerar att inloggningen har gått ut. Det sparade och kön ligger kvar. */
+export function gattUt() {
+  const k = konto.hamta()
+  if (k && !k.utgangen) konto.satt({ ...k, utgangen: true })
 }
 
 export type Synksvar = 'klart' | 'utloggad' | 'fel'
@@ -53,8 +76,38 @@ type Kontosvar = { id: string; epost: string; minne: Kontominne; behollKontots: 
 const inloggadSom = () => /(?:^|; )konto=([0-9a-f-]{36})/.exec(document.cookie)?.[1] ?? null
 const samma = (a: Andring) => (b: Andring) => JSON.stringify(a) === JSON.stringify(b)
 
+function brytEfter(ms: number) {
+  const c = new AbortController()
+  setTimeout(() => c.abort(), ms)
+  return c.signal
+}
+
 const skicka = (adress: string, data: object, keepalive = false) =>
-  fetch(adress, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive })
+  fetch(adress, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+    keepalive,
+    signal: brytEfter(20_000),
+  })
+
+/**
+ * En flik i taget pratar med kontot. Annars kan ett sent svar i en flik skriva tillbaka det som en
+ * annan just har loggat ut från. Svarar inte den andra fliken i tid fortsätter den här ändå.
+ */
+export async function ensam<T>(gor: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return gor()
+  let fickTuren = false
+  try {
+    return await navigator.locks.request('lindhe-konto', { signal: brytEfter(8000) }, () => {
+      fickTuren = true
+      return gor()
+    })
+  } catch (fel) {
+    if (fickTuren) throw fel
+    return gor()
+  }
+}
 
 let klocka: ReturnType<typeof setTimeout> | undefined
 let senast = 0
@@ -70,7 +123,8 @@ function planera(om: number) {
 /** Skickar kön och hämtar det som ändrats på andra enheter. Ett anrop i taget. */
 export function synka(lamnar = false): Promise<Synksvar> {
   clearTimeout(klocka)
-  pagar ??= synkaNu(lamnar).finally(() => {
+  // Den som lämnar sidan hinner inte vänta på sin tur.
+  pagar ??= (lamnar ? synkaNu(true) : ensam(() => synkaNu(false))).finally(() => {
     pagar = null
     const k = konto.hamta()
     if (k?.ko.length && !k.utgangen) planera(document.visibilityState === 'visible' && navigator.onLine ? 5000 : 60_000)
@@ -82,11 +136,12 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
   const id = inloggadSom()
   let k = konto.hamta()
   if (!id) {
-    if (k && !k.utgangen) konto.satt({ ...k, utgangen: true })
+    gattUt()
     return 'utloggad'
   }
   if (k && k.id !== id) {
-    // Det som ligger här hör till ett annat konto och finns kvar där.
+    // Det som ligger här hör till ett annat konto och finns kvar där. Det som inte är skickat får vänta på sin ägare.
+    lagUndan(k.id, k.ko)
     glom()
     k = { id, epost: '', ko: [], utgangen: false }
     konto.satt(k)
@@ -100,23 +155,38 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
   } catch {
     return 'fel'
   }
+  // Har någon loggat ut eller bytt konto i en annan flik hör svaret inte hemma här längre.
+  const bytt = () => {
+    const nu = konto.hamta()
+    return nu ? nu.id !== id : !flytta
+  }
+  if (bytt()) return 'utloggad'
   if (svar.status === 410) {
+    lagUndan(id, [])
     glom()
     return 'utloggad'
   }
   if (svar.status === 401) {
-    const nu = konto.hamta()
-    if (nu) konto.satt({ ...nu, utgangen: true })
+    gattUt()
     return 'utloggad'
   }
+  if (svar.status === 409) planera(1000) // Kakan pekade på fel konto. Servern har rättat den nu.
   if (!svar.ok) return 'fel'
 
-  const s: Kontosvar = await svar.json()
+  let s: Kontosvar
+  try {
+    s = await svar.json()
+  } catch {
+    return 'fel'
+  }
+  if (bytt() || inloggadSom() !== id) return 'utloggad'
   // Det som hann ändras medan svaret var på väg gäller före det som hämtades.
-  const kvar = flytta
+  const nyss = flytta
     ? andringar(flytta, minne.hamta())
     : (konto.hamta()?.ko ?? []).filter((a) => !skickat.some(samma(a)))
+  const kvar = koa(vantande.hamta()?.[id] ?? [], nyss)
   konto.satt({ id: s.id, epost: s.epost, ko: kvar, utgangen: false })
+  if (vantande.hamta()?.[id]) lagUndan(id, [])
   minne.satt(medKonto(minne.hamta(), tillampa({ ...minne.hamta(), ...s.minne }, kvar)))
   behollKontots = s.behollKontots
   senast = Date.now()
@@ -154,28 +224,39 @@ export async function valkommen(): Promise<{ ok: boolean; behollKontots: boolean
 /** Loggar ut och tömmer webbläsaren, men bara när allt säkert finns på kontot. */
 export async function loggaUt(): Promise<boolean> {
   await pagar
-  if ((await synka()) === 'fel' || konto.hamta()?.ko.length) return false
-  try {
-    if (!(await fetch('/api/inloggning', { method: 'DELETE' })).ok) return false
-  } catch {
-    return false
-  }
-  glom()
-  return true
-}
-
-/** Raderar kontot om någon är inloggad, och alltid det som ligger i webbläsaren. */
-export async function raderaAllt(): Promise<boolean> {
-  const k = konto.hamta()
-  if (k && !k.utgangen) {
-    await pagar
+  clearTimeout(klocka)
+  return ensam(async () => {
+    if ((await synkaNu(false)) === 'fel' || konto.hamta()?.ko.length) return false
     try {
-      const { ok, status } = await skicka('/api/konto/radera', {})
-      if (!ok && status !== 410) return false
+      if (!(await fetch('/api/inloggning', { method: 'DELETE', signal: brytEfter(20_000) })).ok) return false
     } catch {
       return false
     }
-  }
-  glom()
-  return true
+    glom()
+    return true
+  })
+}
+
+/** Tömmer webbläsaren. Med `kontot` raderas först kontot, och går inte det ligger allt kvar. */
+export async function raderaAllt(kontot: boolean): Promise<Synksvar> {
+  await pagar
+  clearTimeout(klocka)
+  return ensam(async () => {
+    if (kontot) {
+      if (konto.hamta()?.utgangen !== false) return 'utloggad'
+      try {
+        const { ok, status } = await skicka('/api/konto/radera', {})
+        if (status === 401) {
+          gattUt()
+          return 'utloggad'
+        }
+        if (!ok && status !== 410) return 'fel'
+      } catch {
+        return 'fel'
+      }
+    }
+    glom()
+    vantande.satt(null)
+    return 'klart'
+  })
 }

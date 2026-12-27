@@ -11,7 +11,10 @@ export async function POST(req: Request) {
   const vem = await kravInloggning()
   if (vem instanceof Response) return vem
   // En flik kan vara kvar från när någon annan var inloggad. Dess ändringar hör inte hit.
-  if (data.id !== vem.id) return svara({ fel: 'Någon annan är inloggad.' }, 409)
+  if (data.id !== vem.id) {
+    await markeraInloggad(vem.id) // Så att sidan vet vem det är till nästa gång.
+    return svara({ fel: 'Någon annan är inloggad.' }, 409)
+  }
 
   const lista = lasAndringar(data.andringar ?? [])
   if (!lista) return svara({ fel: 'Fel format.' }, 400)

@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     return svara({ fel: 'Det gick inte att skicka just nu.' }, 503)
   }
 
-  // Härifrån är anmälan i säkerhet. Går mejlet inte iväg nu skickas det i samband med nästa anmälan.
+  // Härifrån är anmälan i säkerhet. Går mejlet inte iväg nu skickas det vid nästa anmälan eller omtag.
   after(async () => {
     const { fel } = await med((db) => mejlaResten(db, mejlaMarkus))
     for (const f of fel) console.error('En anmälan väntar fortfarande på att mejlas', f)

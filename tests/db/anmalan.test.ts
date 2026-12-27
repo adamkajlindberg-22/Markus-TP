@@ -5,7 +5,7 @@ import type { Client } from 'pg'
 import type { Anmalan, SparadAnmalan } from '../../lib/anmalan.ts'
 import { mejlaAnmalan, mejlaResten, sparaAnmalan } from '../../lib/anmalan-sql.ts'
 import { innanforGransen } from '../../lib/grans.ts'
-import { fyllMedHem, tillfalligDatabas } from './stod.ts'
+import { fyllMedHem, nyKoppling, tillfalligDatabas } from './stod.ts'
 
 let db: Client
 let stang: () => Promise<void>
@@ -64,6 +64,33 @@ test('går mejlet inte fram finns anmälan kvar och skickas vid nästa försök'
   assert.equal((await mejlaResten(db, async (x) => void skickat.push(x.id))).skickade, 1)
   assert.deepEqual(skickat, [tva.id, ett.id])
   assert.equal((await mejlaResten(db, async () => assert.fail('allt är redan skickat'))).skickade, 0)
+})
+
+test('skickas anmälan redan av någon annan väntar försöket in hur det gick', async () => {
+  const annan = await nyKoppling(db)
+  try {
+    const a = ny()
+    await sparaAnmalan(db, a, null)
+    let bryt = () => {}
+    const forst = mejlaAnmalan(annan, a.id, () => new Promise((_, nej) => (bryt = () => nej(new Error('avbrott')))))
+    await new Promise((r) => setTimeout(r, 100))
+    let skickade = 0
+    const sedan = mejlaAnmalan(db, a.id, async () => void skickade++)
+    await new Promise((r) => setTimeout(r, 100))
+    assert.equal(skickade, 0, 'väntar så länge den andra håller på')
+    bryt()
+    await assert.rejects(forst, /avbrott/)
+    assert.equal(await sedan, true)
+    assert.equal(skickade, 1)
+  } finally {
+    await annan.end()
+  }
+})
+
+test('en inloggning till ett konto som hunnit raderas stoppar inte anmälan', async () => {
+  await sparaAnmalan(db, ny(), randomUUID())
+  const [rad] = await rader()
+  assert.equal(rad.user_id, null)
 })
 
 test('svarar inte mejltjänsten ger omgången upp efter tre fel', async () => {

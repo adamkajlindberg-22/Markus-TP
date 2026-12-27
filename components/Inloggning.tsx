@@ -1,8 +1,8 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useKonto, valkommen } from './minnet'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { ensam, useKonto, valkommen } from './minnet'
 import { useSajt } from './Sajt'
 
 /** Null när det gick bra, annars ett besked att visa. */
@@ -24,7 +24,7 @@ function useLoggaIn() {
   const router = useRouter()
   const { visa } = useSajt()
   return async (data: object) => {
-    const fel = await begar(data)
+    const fel = await ensam(() => begar(data))
     if (fel) return fel
     const { ok, behollKontots } = await valkommen()
     if (!ok) return 'Du är inloggad, men det du har sparat kunde inte hämtas. Ladda om sidan för att försöka igen.'
@@ -97,8 +97,14 @@ export function LoggaIn() {
       <div className="pg smal">
         <h1>Logga in</h1>
         <p>
-          Skriv din mejladress så får du ett mejl med en länk och en kod. Du behöver inget lösenord. Första gången skapas
-          ett konto, och det du redan har sparat här följer med.
+          Skriv din mejladress så får du ett mejl med en länk och en kod. Du behöver inget lösenord.{' '}
+          {konto?.epost ? (
+            <>
+              För att få med dina senaste ändringar behöver du logga in som <b>{konto.epost}</b>.
+            </>
+          ) : (
+            'Första gången skapas ett konto, och det du redan har sparat här följer med.'
+          )}
         </p>
         <form noValidate onSubmit={bestall}>
           <label className="fld">
@@ -195,25 +201,54 @@ export function LoggaIn() {
   )
 }
 
+/** Adressen står efter # i länken, så att den aldrig skickas till servern när sidan öppnas. */
+function adressILanken() {
+  try {
+    return decodeURIComponent(location.hash.slice(1))
+  } catch {
+    return ''
+  }
+}
+const lyssnaPaAdress = (l: () => void) => {
+  addEventListener('hashchange', l)
+  return () => removeEventListener('hashchange', l)
+}
+
 /** Hit leder länken i mejlet. Den förbrukas först vid trycket, eftersom mejlprogram kan öppna länkar i förväg. */
 export function Bekrafta({ lank }: { lank: string }) {
+  const epost = useSyncExternalStore(lyssnaPaAdress, adressILanken, () => null)
+  const konto = useKonto()
   const loggaIn = useLoggaIn()
   const { pagar, fel, forsok } = useForsok()
   return (
     <div className="pg smal">
       <h1>Logga in</h1>
-      <p>Tryck på knappen för att logga in i den här webbläsaren. Det du har sparat här följer med till kontot.</p>
-      {fel && (
+      {epost && (
+        <p>
+          Tryck på knappen för att logga in som <b>{epost}</b>.{' '}
+          {konto?.epost && konto.epost !== epost.toLowerCase()
+            ? `Det du ser sparat här hör till ${konto.epost} och följer inte med.`
+            : 'Det du har sparat här följer med till det kontot.'}
+        </p>
+      )}
+      {(fel || epost === '') && (
         <Fel>
-          <p>{fel}</p>
+          <p>{fel ?? 'Länken är inte hel. Öppna den från mejlet igen, eller skicka ett nytt.'}</p>
           <p>
             <Link href="/logga-in">Skicka ett nytt mejl</Link>
           </p>
         </Fel>
       )}
-      <button type="button" className="btn" aria-disabled={pagar || undefined} onClick={() => void forsok(() => loggaIn({ lank }), true)}>
-        {pagar ? 'Loggar in' : 'Logga in'}
-      </button>
+      {epost !== '' && (
+        <button
+          type="button"
+          className="btn"
+          aria-disabled={pagar || !epost || undefined}
+          onClick={() => epost && void forsok(() => loggaIn({ epost, lank }), true)}
+        >
+          {pagar ? 'Loggar in' : 'Logga in'}
+        </button>
+      )}
     </div>
   )
 }

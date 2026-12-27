@@ -3,36 +3,48 @@ import { useSyncExternalStore } from 'react'
 
 /** Ett värde i webbläsarens lagring som sidan ritas om efter, även när det ändras i en annan flik. */
 export function lagring<T>(nyckel: string, las: (json: string | null) => T, tomt: T) {
-  let nu: { varde: T } | null = null
+  let nu: { json: string | null; varde: T } | null = null
   const lyssnare = new Set<() => void>()
   const beratta = () => lyssnare.forEach((l) => l())
 
-  function hamta(): T {
-    if (!nu) {
-      try {
-        nu = { varde: las(localStorage.getItem(nyckel)) }
-      } catch {
-        nu = { varde: tomt } // Webbläsaren tillåter inte lagring. Sidan fungerar ändå tills den stängs.
-      }
+  /** Undefined när webbläsaren inte tillåter lagring. Sidan fungerar ändå tills den stängs. */
+  function lagrat() {
+    try {
+      return localStorage.getItem(nyckel)
+    } catch {
+      return undefined
     }
+  }
+
+  function tolka(json: string | null) {
+    try {
+      return las(json)
+    } catch {
+      return tomt
+    }
+  }
+
+  /** Läser om varje gång lagringen har ändrats, så att en flik aldrig utgår från något gammalt. */
+  function hamta(): T {
+    const json = lagrat()
+    if (json === undefined) return nu ? nu.varde : tomt
+    if (!nu || nu.json !== json) nu = { json, varde: tolka(json) }
     return nu.varde
   }
 
   function satt(varde: T) {
-    nu = { varde }
     try {
       if (varde === null) localStorage.removeItem(nyckel)
       else localStorage.setItem(nyckel, JSON.stringify(varde))
     } catch {
-      // Se ovan.
+      // Lagringen är full eller avstängd. Värdet gäller ändå i den här fliken.
     }
+    nu = { json: lagrat() ?? null, varde }
     beratta()
   }
 
   const franAnnanFlik = (e: StorageEvent) => {
-    if (e.key !== null && e.key !== nyckel) return
-    nu = null
-    beratta()
+    if (e.key === null || e.key === nyckel) beratta()
   }
 
   function lyssna(l: () => void) {

@@ -67,8 +67,13 @@ async function stoppa() {
     const pid = await readFile(`${mapp}${namn}.pid`, 'utf8').catch(() => '')
     if (!pid) continue
     // Numret kan ha återanvänts av ett annat program, så bara våra egna stoppas.
-    const kommando = await readFile(`/proc/${pid}/cmdline`, 'utf8').catch(() => '')
-    if (kommando.includes('.lokal-konto') || kommando.includes('lokal-port.ts')) process.kill(Number(pid))
+    const vart = async () => /\.lokal-konto|lokal-port\.ts/.test(await readFile(`/proc/${pid}/cmdline`, 'utf8').catch(() => ''))
+    if (await vart()) process.kill(Number(pid))
+    // Programmet släpper sin port först när det har avslutats. Startas nästa innan dess kommer det inte igång.
+    for (let i = 0; await vart(); i++) {
+      if (i === 40) throw new Error(`${namn} (process ${pid}) går inte att stoppa.`)
+      await new Promise((r) => setTimeout(r, 250))
+    }
     await rm(`${mapp}${namn}.pid`)
   }
 }

@@ -24,7 +24,7 @@ function tolka(fel: AuthError, text: string) {
   return svara({ fel: STRUL }, 503)
 }
 
-/** Tar emot `{ epost }` för ett nytt mejl, och `{ epost, kod }` eller `{ lank }` för att logga in. */
+/** Tar emot `{ epost }` för ett nytt mejl, och `{ epost, kod }` eller `{ epost, lank }` för att logga in. */
 export async function POST(req: Request) {
   const data = await lasJson(req)
   if (data instanceof Response) return data
@@ -33,8 +33,8 @@ export async function POST(req: Request) {
 
   try {
     const tjanst = await inloggningstjanst()
-    if (!lank && !arEpost(epost)) {
-      return svara({ fel: 'Mejladressen ser inte rätt ut. Den ska se ut som namn@exempel.se.' }, 400)
+    if (!arEpost(epost)) {
+      return svara({ fel: lank ? 'Länken är inte hel.' : 'Mejladressen ser inte rätt ut. Den ska se ut som namn@exempel.se.' }, 400)
     }
     if (!lank && !kod) {
       if (!(await inomAlla([['mejl-ip', ip, 20], ['mejl', epost, 5]]))) return svara({ fel: VANTA }, 429)
@@ -55,6 +55,13 @@ export async function POST(req: Request) {
       )
     }
     if (!svar.user) throw new Error('Inloggningen gav ingen användare')
+    // Sidan visar vems konto länken gäller innan något flyttas dit. Därför måste adressen stämma, annars
+    // skulle någon kunna skicka en länk till sitt eget konto och få en annans anteckningar.
+    if (svar.user.email?.toLowerCase() !== epost) {
+      await tjanst.signOut({ scope: 'local' })
+      await glomInloggning()
+      return svara({ fel: 'Länken hör till en annan mejladress.' }, 400)
+    }
     await markeraInloggad(svar.user.id)
     return svara({})
   } catch (fel) {

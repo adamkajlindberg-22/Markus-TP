@@ -8,7 +8,7 @@ import { EGENSKAPER } from '@/lib/smak.ts'
 import { Ikon } from './Ikon'
 import { MejlKnapp } from './Knappar'
 import { Mini } from './Kort'
-import { andra, loggaUt, raderaAllt, useKlar, useKonto, useMinne } from './minnet'
+import { andra, gattUt, loggaUt, raderaAllt, useKlar, useKonto, useMinne } from './minnet'
 import { useSajt } from './Sajt'
 
 const MILJONER = [2, 3, 4, 5, 7, 9]
@@ -256,6 +256,10 @@ function Uppgifter({ inloggad }: { inloggad: boolean }) {
   async function laddaNer() {
     try {
       const svar = await fetch('/api/konto/uppgifter')
+      if (svar.status === 401) {
+        gattUt()
+        return visa('Du har loggats ut. Logga in igen för att hämta uppgifterna.')
+      }
       if (!svar.ok) throw new Error(String(svar.status))
       const adress = URL.createObjectURL(new Blob([JSON.stringify(await svar.json(), null, 2)], { type: 'application/json' }))
       Object.assign(document.createElement('a'), { href: adress, download: 'mina-uppgifter.json' }).click()
@@ -269,10 +273,18 @@ function Uppgifter({ inloggad }: { inloggad: boolean }) {
     if (raderar) return
     if (!saker) return setSaker(true)
     setRaderar(true)
-    const ok = await raderaAllt()
+    const svar = await raderaAllt(inloggad)
     setRaderar(false)
     setSaker(false)
-    visa(ok ? 'Allt är raderat' : 'Det gick inte att radera kontot. Försök igen om en stund.')
+    visa(
+      svar === 'utloggad'
+        ? 'Du har loggats ut. Logga in igen för att radera kontot.'
+        : svar === 'fel'
+          ? 'Det gick inte att radera kontot. Försök igen om en stund.'
+          : inloggad
+            ? 'Kontot och allt sparat är raderat'
+            : 'Allt i den här webbläsaren är raderat',
+    )
   }
 
   return (
@@ -281,12 +293,16 @@ function Uppgifter({ inloggad }: { inloggad: boolean }) {
       <p>
         {inloggad ? (
           <>
-            När du raderar kontot försvinner allt du har sparat och alla meddelanden du har skickat härifrån. Mejl som
-            Markus redan har fått kan sidan inte radera. Ring <a href={TELEFONLANK}>{TELEFON}</a> om du vill att de också
-            tas bort.
+            När du raderar kontot försvinner allt du har sparat, och de meddelanden du har skickat som inloggad eller med
+            kontots mejladress. Andra meddelanden, och mejl som Markus redan har fått, kan sidan inte radera. Ring{' '}
+            <a href={TELEFONLANK}>{TELEFON}</a> om du vill att de också tas bort.
           </>
         ) : (
-          'Raderar du allt töms den här webbläsaren. Har du skickat meddelanden till Markus härifrån kan du ladda ner och radera dem genom att logga in med samma mejladress.'
+          <>
+            Raderar du allt töms den här webbläsaren. Det som finns på ett konto, och meddelanden du har skickat med din
+            mejladress, kan du ladda ner och radera när du har loggat in med den adressen. Lämnade du bara
+            telefonnummer, ring <a href={TELEFONLANK}>{TELEFON}</a>.
+          </>
         )}
       </p>
       <div className="row">

@@ -85,7 +85,7 @@ export async function mejlen(sok: string, minst = 1): Promise<Mejl[]> {
 export async function inloggningsmejl(epost: string, nummer = 1) {
   const [senaste] = await mejlen(`to:"${epost}"`, nummer)
   const lank = /href="([^"]+)"/.exec(senaste!.html)![1]!.replaceAll('&amp;', '&')
-  return { ...senaste!, kod: />(\d{6})</.exec(senaste!.html)![1]!, lank: new URL(lank).pathname + new URL(lank).search }
+  return { ...senaste!, kod: />(\d{6})</.exec(senaste!.html)![1]!, lank: lank.slice(new URL(lank).origin.length) }
 }
 
 /** Loggar in med koden i mejlet och väntar tills det sparade är hämtat. */

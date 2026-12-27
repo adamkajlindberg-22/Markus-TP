@@ -82,6 +82,38 @@ test.describe('när nätet bryts', () => {
     await page.waitForTimeout(500)
     expect(await mejlen(`reply-to:"${epost}"`)).toHaveLength(1)
   })
+
+  test('det man rättar inför ett nytt försök når Markus, även om det första kom fram', async ({ page }) => {
+    const epost = nyEpost()
+    await ga(page, '/salja')
+    const oppna = page.getByRole('button', { name: 'Berätta om ditt hem' })
+    await oppna.click()
+    const ruta = page.getByRole('dialog')
+    await ruta.getByLabel('Namn').fill('Eva')
+    await ruta.getByLabel('Mejl').fill(epost)
+    await ruta.getByLabel('Telefon').fill('070-000 00 00')
+    await ruta.getByRole('checkbox').check()
+    await page.route('/api/anmalan', async (r) => {
+      await r.fetch()
+      await r.abort('connectionreset')
+    }, { times: 1 })
+    await ruta.getByRole('button', { name: 'Skicka till Markus' }).click()
+    await expect(ruta.getByRole('alert')).toBeVisible()
+
+    // Stängs rutan av misstag finns allt kvar när den öppnas igen.
+    await page.keyboard.press('Escape')
+    await expect(ruta).toBeHidden()
+    await oppna.click()
+    await expect(ruta.getByLabel('Telefon')).toHaveValue('070-000 00 00')
+    await ruta.getByLabel('Telefon').fill('070-123 45 67')
+    await ruta.getByRole('button', { name: 'Skicka till Markus' }).click()
+    await expect(ruta.getByRole('heading', { name: 'Tack, Eva' })).toBeVisible()
+    expect((await mejlen(`reply-to:"${epost}"`, 2))[0]!.text).toContain('070-123 45 67')
+
+    await page.keyboard.press('Escape')
+    await oppna.click()
+    await expect(ruta.getByLabel('Telefon')).toHaveValue('')
+  })
 })
 
 test('är mejlet försenat får besökaren veta det', async ({ page }) => {

@@ -5,6 +5,7 @@ import { INTEGRITETSPOLICY, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { mejllank, type Utkast } from '@/lib/mejl.ts'
 import { Ikon } from './Ikon'
 import { useKonto, useMinne } from './minnet'
+import { paborjade } from './paborjat'
 
 type Lage = { sort: 'skriver' } | { sort: 'skickar' } | { sort: 'fel'; text: string } | { sort: 'tack'; mejlad: boolean }
 
@@ -23,9 +24,12 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
   const tack = useRef<HTMLHeadingElement>(null)
   const namn = useMinne().prof?.name ?? ''
   const epost = useKonto()?.epost ?? ''
-  // Samma id vid varje försök, så att ett omtag aldrig ger två anmälningar.
-  const [id] = useState(nyttId)
-  const [falt, setFalt] = useState({ namn, epost, telefon: '', meddelande: utkast.text, samtycke: false, webbplats: '' })
+  const nyckel = JSON.stringify([utkast.typ, utkast.hem, utkast.text])
+  const [forra] = useState(() => paborjade.get(nyckel))
+  const forsok = useRef(forra?.forsok ?? null)
+  const [falt, setFalt] = useState(
+    forra?.falt ?? { namn, epost, telefon: '', meddelande: utkast.text, samtycke: false, webbplats: '' },
+  )
   const [fel, setFel] = useState<Falttext>({})
   const [lage, setLage] = useState<Lage>({ sort: 'skriver' })
 
@@ -33,6 +37,10 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
   useEffect(() => {
     if (lage.sort === 'tack') tack.current?.focus()
   }, [lage.sort])
+
+  useEffect(() => {
+    if (lage.sort !== 'tack') paborjade.set(nyckel, { falt, forsok: forsok.current })
+  }, [nyckel, falt, lage.sort])
 
   const visaFel = (nya: Falttext) => {
     setFel(nya)
@@ -43,7 +51,11 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
   async function skicka(e: FormEvent) {
     e.preventDefault()
     if (lage.sort === 'skickar') return
-    const data = { id, typ: utkast.typ, hem: utkast.hem, ...falt }
+    // Ett försök kan ha kommit fram fast svaret försvann. Oförändrat skickas det om med samma id och ger ingen
+    // dubblett. Har något rättats är det en ny anmälan, annars skulle rättelsen aldrig nå Markus.
+    const innehall = JSON.stringify(falt)
+    if (forsok.current?.innehall !== innehall) forsok.current = { id: nyttId(), innehall }
+    const data = { id: forsok.current.id, typ: utkast.typ, hem: utkast.hem, ...falt }
     const last = lasAnmalan(data)
     if ('fel' in last) return visaFel(last.fel)
     setLage({ sort: 'skickar' })
@@ -54,7 +66,10 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
         body: JSON.stringify(data),
       })
       const s: { mejlad?: boolean; fel?: string; falt?: Falttext } = await svar.json()
-      if (svar.ok) return setLage({ sort: 'tack', mejlad: s.mejlad === true })
+      if (svar.ok) {
+        paborjade.delete(nyckel)
+        return setLage({ sort: 'tack', mejlad: s.mejlad === true })
+      }
       setLage({ sort: 'fel', text: s.fel ?? 'Det gick inte att skicka.' })
       if (s.falt) visaFel(s.falt)
     } catch {
