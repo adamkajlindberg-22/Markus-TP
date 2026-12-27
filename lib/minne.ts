@@ -20,14 +20,19 @@ export type Minne = {
 
 export const TOMT_MINNE: Minne = { saved: [], notes: {}, cmp: [], liked: [], nope: [], log: [], prof: null, searches: [] }
 
-const arObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+export const arObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const texter = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
-const lasProfil = (v: unknown): Profil | null =>
+export const lasProfil = (v: unknown): Profil | null =>
   arObjekt(v)
     ? { name: text(v.name), rmin: text(v.rmin), max: text(v.max), area: text(v.area), when: text(v.when), feats: texter(v.feats) }
     : null
+
+export const lasFilter = (v: Record<string, unknown>): Filter => ({
+  ...TOMT,
+  ...Object.fromEntries(Object.keys(TOMT).map((k) => [k, text(v[k])])),
+})
 
 /** Läser det sparade. Allt som inte har rätt form hoppas över, så att sidan aldrig går sönder av det. */
 export function las(json: string | null): Minne {
@@ -52,16 +57,11 @@ export function las(json: string | null): Minne {
         )
       : [],
     prof: lasProfil(v.prof),
-    searches: Array.isArray(v.searches)
-      ? v.searches.filter(arObjekt).map((x) => ({
-          ...TOMT,
-          ...Object.fromEntries(Object.keys(TOMT).map((k) => [k, text(x[k])])),
-        }))
-      : [],
+    searches: Array.isArray(v.searches) ? v.searches.filter(arObjekt).map(lasFilter) : [],
   }
 }
 
-const utan = (lista: string[], id: string) => lista.filter((x) => x !== id)
+export const utan = (lista: string[], id: string) => lista.filter((x) => x !== id)
 
 export const satSparat = (m: Minne, id: string, pa: boolean): Minne =>
   pa ? { ...m, saved: [id, ...utan(m.saved, id)] } : { ...m, saved: utan(m.saved, id), cmp: utan(m.cmp, id) }

@@ -6,6 +6,11 @@ await medDatabas(async (db, url) => {
     process.exitCode = 1
     return
   }
+  if (!(await db.query("select to_regclass('auth.users') as finns")).rows[0].finns) {
+    console.error('Kör `npm run konto:lokal` först. Kontona bygger på inloggningstjänstens tabeller.')
+    process.exitCode = 1
+    return
+  }
   const nya = await migrera(db, { lokalaRoller: true })
   console.log(nya.length ? `Körde: ${nya.join(', ')}` : 'Databasen är redan uppdaterad.')
 })

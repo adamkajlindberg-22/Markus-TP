@@ -1,4 +1,6 @@
 import { kr, namn, storlekEllerForm, undertext } from './format.ts'
+import type { Anmalningstyp } from './anmalan.ts'
+import { MEJL } from './kontakt.ts'
 import type { Profil } from './passar.ts'
 import type { Smak } from './smak.ts'
 import type { HemKort } from './typer.ts'
@@ -18,40 +20,52 @@ const onskemal = (p: Profil, s?: Smak | null) =>
     s?.drag.length && `Hem jag gillat har ofta: ${s.drag.map((d) => d.namn).join(', ').toLowerCase()}`,
   ].filter(Boolean)
 
-/** Färdigt utkast som besökaren kan ändra innan det skickas från det egna mejlprogrammet. */
-export function mejl(sort: Mejlsort, u: Mejlunderlag): { rubrik: string; amne: string; text: string } {
-  const p = u.profil ?? {}
-  const slut = `Hälsningar\n${p.name || '[ditt namn]'}\n[ditt telefonnummer]`
+export type Utkast = { rubrik: string; amne: string; text: string; typ: Anmalningstyp; hem: string | null }
+
+/** Färdigt utkast som besökaren kan ändra innan det skickas. */
+export function mejl(sort: Mejlsort, u: Mejlunderlag): Utkast {
   const h = u.hem
   if (sort === 'hem' && h) {
     const salu = h.status === 'salu'
     return {
       rubrik: knappForHem(h),
       amne: `${salu ? 'Visning av' : 'Intresse för'} ${namn(h)}`,
-      text: `Hej Markus!\n\nJag är intresserad av ${namn(h)} (${undertext(h)}). ${salu ? 'När kan jag komma på visning?' : 'Hör gärna av dig när det blir visning.'}\n\n${slut}\n\n${h.annonslank}`,
+      text: `Hej Markus!\n\nJag är intresserad av ${namn(h)} (${undertext(h)}). ${salu ? 'När kan jag komma på visning?' : 'Hör gärna av dig när det blir visning.'}`,
+      typ: salu ? 'visning' : 'intresse',
+      hem: h.slug,
     }
   }
   if (sort === 'sell') {
     return {
       rubrik: 'Berätta om ditt hem',
       amne: 'Värdering av mitt hem',
-      text: `Hej Markus!\n\nJag funderar på att sälja och vill gärna ha en värdering.\n\nAdress: \nRum och yta: \nNär jag vill sälja: \n\n${slut}`,
+      text: 'Hej Markus!\n\nJag funderar på att sälja och vill gärna ha en värdering.\n\nAdress: \nRum och yta: \nNär jag vill sälja: ',
+      typ: 'vardering',
+      hem: null,
     }
   }
   if (sort === 'wish') {
-    const rader = onskemal(p, u.smak)
+    const rader = onskemal(u.profil ?? {}, u.smak)
     return {
       rubrik: 'Beskriv vad du söker',
       amne: 'Jag söker hem i Täby',
-      text: `Hej Markus!\n\nJag letar efter ett nytt hem, gärna även bland dem som inte annonseras.\n\n${rader.length ? rader.join('\n') : 'Rum: \nBudget: \nOmråde: \nViktigt för mig: '}\n\n${slut}`,
+      text: `Hej Markus!\n\nJag letar efter ett nytt hem, gärna även bland dem som inte annonseras.\n\n${rader.length ? rader.join('\n') : 'Rum: \nBudget: \nOmråde: \nViktigt för mig: '}`,
+      typ: 'onskemal',
+      hem: null,
     }
   }
   if (sort === 'lista') {
     return {
       rubrik: 'Skicka listan till Markus',
       amne: 'Hem jag är intresserad av',
-      text: `Hej Markus!\n\nDe här hemmen har jag fastnat för:\n\n${(u.sparade ?? []).map((x) => `${namn(x)}, ${storlekEllerForm(x)}`).join('\n')}\n\nBerätta gärna mer om dem.\n\n${slut}`,
+      text: `Hej Markus!\n\nDe här hemmen har jag fastnat för:\n\n${(u.sparade ?? []).map((x) => `${namn(x)}, ${storlekEllerForm(x)}`).join('\n')}\n\nBerätta gärna mer om dem.`,
+      typ: 'intresse',
+      hem: null,
     }
   }
-  return { rubrik: 'Skriv till Markus', amne: 'Hej från din hemsida', text: `Hej Markus!\n\n\n\n${slut}` }
+  return { rubrik: 'Skriv till Markus', amne: 'Hej från din hemsida', text: '', typ: 'fraga', hem: null }
 }
+
+/** Öppnar samma meddelande i besökarens eget mejlprogram, för den som inte kan skicka från sidan. */
+export const mejllank = (u: Utkast, text: string, avsandare: string) =>
+  `mailto:${MEJL}?subject=${encodeURIComponent(u.amne)}&body=${encodeURIComponent(`${text}\n\nHälsningar\n${avsandare}`)}`

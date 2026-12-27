@@ -57,3 +57,25 @@ for (let grupp = 0; grupp < GRUPPER; grupp++) {
     expect(klippt).toEqual([])
   })
 }
+
+test('kryssrutan i formuläret behåller sin form när texten bryts', async ({ page }) => {
+  await ga(page, '/salja')
+  await page.getByRole('button', { name: 'Berätta om ditt hem' }).click()
+  const { width, height } = (await page.getByRole('dialog').getByRole('checkbox').boundingBox())!
+  expect([Math.round(width), Math.round(height)]).toEqual([22, 22])
+})
+
+test('en lång mejladress ryms på kontosidan, där de egna uppgifterna ligger sist', async ({ page }) => {
+  const id = '00000000-0000-4000-8000-000000000000'
+  await page.context().addCookies([{ name: 'konto', value: id, url: 'http://127.0.0.1:3100' }])
+  const minne = { saved: [], notes: {}, liked: [], nope: [], searches: [], prof: { name: 'Eva', rmin: '2' } }
+  await page.route('/api/konto', (r) => r.fulfill({ json: { id, epost: `${'lang'.repeat(14)}@example.test`, minne, behollKontots: false } }))
+  await ga(page, '/konto')
+  await expect(page.getByText('Inloggad som lang')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const lage = async (namn: string) => (await page.getByRole('heading', { name: namn }).boundingBox())!
+  const [mina, soker, hem] = [await lage('Dina uppgifter'), await lage('Det här söker jag'), await lage('Sparade hem')]
+  expect(mina.x).toBe(soker.x)
+  if (page.viewportSize()!.width < 760) expect(mina.y).toBeGreaterThan(hem.y)
+  else expect(mina.y).toBeLessThan(hem.y)
+})

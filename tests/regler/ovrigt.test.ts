@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { nyAdress } from '../../lib/gamla-lankar.ts'
 import { kortklass } from '../../lib/rutnat.ts'
 import { husPaKartan, nalNamn, nalText, rubrikForHus, utanHus } from '../../lib/kvarter.ts'
-import { mejl } from '../../lib/mejl.ts'
+import { mejl, mejllank } from '../../lib/mejl.ts'
 import { hemJsonLd } from '../../lib/strukturerad-data.ts'
 import { HEM, hem } from '../stod/hem.ts'
 
@@ -54,18 +54,20 @@ test('hem i Täby Park som inte är utritade glöms inte bort', () => {
   assert.deepEqual(utanHus(HEM).map((h) => h.slug), ['taby-park-hogst-upp'])
 })
 
-test('mejlet om ett hem till salu frågar efter visning och länkar till annonsen', () => {
+test('meddelandet om ett hem till salu frågar efter visning, och går att skicka som mejl i stället', () => {
   const m = mejl('hem', { hem: hem('stationsvagen-12') })
   assert.equal(m.rubrik, 'Boka visning')
   assert.equal(m.amne, 'Visning av Stationsvägen 12')
+  assert.deepEqual([m.typ, m.hem], ['visning', 'stationsvagen-12'])
   assert.match(m.text, /När kan jag komma på visning\?/)
-  assert.match(m.text, /https:\/\/www\.maklarringen\.se\//)
+  const lank = decodeURIComponent(mejllank(m, 'Hej & hå', 'Eva'))
+  assert.equal(lank, 'mailto:markus.lindhe@maklarringen.se?subject=Visning av Stationsvägen 12&body=Hej & hå\n\nHälsningar\nEva')
 })
 
-test('mejlet om vad man söker tar med önskemålen', () => {
+test('meddelandet om vad man söker tar med önskemålen', () => {
   const m = mejl('wish', { profil: { name: 'Eva', rmin: '3', max: '5000000', feats: ['Balkong'] } })
   assert.match(m.text, /Minst 3 rum\nHögst 5\u00a0000\u00a0000\u00a0kr\nViktigt: balkong/)
-  assert.match(m.text, /Hälsningar\nEva/)
+  assert.equal(m.typ, 'onskemal')
 })
 
 test('strukturerad data innehåller bara uppgifter som finns', () => {

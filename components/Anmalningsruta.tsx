@@ -1,0 +1,191 @@
+'use client'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lasAnmalan, MAX_MEDDELANDE, type Falt, type Falttext } from '@/lib/anmalan.ts'
+import { INTEGRITETSPOLICY, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
+import { mejllank, type Utkast } from '@/lib/mejl.ts'
+import { Ikon } from './Ikon'
+import { useKonto, useMinne } from './minnet'
+
+type Lage = { sort: 'skriver' } | { sort: 'skickar' } | { sort: 'fel'; text: string } | { sort: 'tack'; mejlad: boolean }
+
+const ORDNING: Falt[] = ['namn', 'epost', 'telefon', 'meddelande', 'samtycke']
+
+/** Som crypto.randomUUID, som saknas när sidan provas utan https från en telefon på samma nät. */
+function nyttId() {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6]! & 0x0f) | 0x40
+  b[8] = (b[8]! & 0x3f) | 0x80
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
+}
+
+export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () => void }) {
+  const ruta = useRef<HTMLDialogElement>(null)
+  const tack = useRef<HTMLHeadingElement>(null)
+  const namn = useMinne().prof?.name ?? ''
+  const epost = useKonto()?.epost ?? ''
+  // Samma id vid varje försök, så att ett omtag aldrig ger två anmälningar.
+  const [id] = useState(nyttId)
+  const [falt, setFalt] = useState({ namn, epost, telefon: '', meddelande: utkast.text, samtycke: false, webbplats: '' })
+  const [fel, setFel] = useState<Falttext>({})
+  const [lage, setLage] = useState<Lage>({ sort: 'skriver' })
+
+  useEffect(() => ruta.current?.showModal(), [])
+  useEffect(() => {
+    if (lage.sort === 'tack') tack.current?.focus()
+  }, [lage.sort])
+
+  const visaFel = (nya: Falttext) => {
+    setFel(nya)
+    const forsta = ORDNING.find((k) => nya[k])
+    if (forsta) ruta.current?.querySelector<HTMLElement>(`[name=${forsta}]`)?.focus()
+  }
+
+  async function skicka(e: FormEvent) {
+    e.preventDefault()
+    if (lage.sort === 'skickar') return
+    const data = { id, typ: utkast.typ, hem: utkast.hem, ...falt }
+    const last = lasAnmalan(data)
+    if ('fel' in last) return visaFel(last.fel)
+    setLage({ sort: 'skickar' })
+    try {
+      const svar = await fetch('/api/anmalan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const s: { mejlad?: boolean; fel?: string; falt?: Falttext } = await svar.json()
+      if (svar.ok) return setLage({ sort: 'tack', mejlad: s.mejlad === true })
+      setLage({ sort: 'fel', text: s.fel ?? 'Det gick inte att skicka.' })
+      if (s.falt) visaFel(s.falt)
+    } catch {
+      setLage({ sort: 'fel', text: 'Det gick inte att skicka. Kontrollera uppkopplingen och försök igen.' })
+    }
+  }
+
+  const satt = (k: Exclude<Falt, 'samtycke'> | 'webbplats') => ({
+    name: k,
+    value: falt[k],
+    onChange: (e: { target: { value: string } }) => {
+      const { value } = e.target
+      setFalt((f) => ({ ...f, [k]: value }))
+      setFel(({ [k as Falt]: _, ...kvar }) => kvar)
+    },
+    'aria-invalid': (k in fel && true) || undefined,
+    'aria-describedby': k in fel ? `fel-${k}` : undefined,
+  })
+  const besked = (k: Falt) =>
+    fel[k] && (
+      <span className="fel" id={`fel-${k}`}>
+        {fel[k]}
+      </span>
+    )
+
+  return (
+    <dialog
+      ref={ruta}
+      aria-labelledby="anmalningsrubrik"
+      onClose={stang}
+      onClick={(e) => e.target === e.currentTarget && lage.sort === 'tack' && e.currentTarget.close()}
+    >
+      <div className="dlg">
+        <button type="button" className="x" aria-label="Stäng" onClick={() => ruta.current?.close()}>
+          <Ikon namn="x" />
+        </button>
+        {lage.sort === 'tack' ? (
+          <>
+            <h2 id="anmalningsrubrik" ref={tack} tabIndex={-1}>
+              Tack, {falt.namn.trim().split(' ')[0]}
+            </h2>
+            {lage.mejlad ? (
+              <p>Ditt meddelande är skickat till Markus.</p>
+            ) : (
+              <p>
+                Ditt meddelande är sparat, men mejlet till Markus är försenat och skickas senare. Är det bråttom, ring{' '}
+                <a href={TELEFONLANK}>{TELEFON}</a>.
+              </p>
+            )}
+            <p style={{ margin: '10px 0 24px' }}>
+              Svaret kommer till {[falt.epost.trim(), falt.telefon.trim()].filter(Boolean).join(' eller ')}.
+            </p>
+            <button type="button" className="btn" onClick={() => ruta.current?.close()}>
+              Stäng
+            </button>
+          </>
+        ) : (
+          <form className="frm" noValidate onSubmit={skicka}>
+            <div className="full">
+              <h2 id="anmalningsrubrik">{utkast.rubrik}</h2>
+              <p>Fyll i din mejladress eller ditt telefonnummer, så att Markus kan svara.</p>
+            </div>
+            <label className="fld full">
+              <span>Namn</span>
+              <input type="text" autoComplete="name" maxLength={120} {...satt('namn')} />
+              {besked('namn')}
+            </label>
+            <label className="fld">
+              <span>Mejl</span>
+              <input type="email" autoComplete="email" maxLength={254} {...satt('epost')} />
+              {besked('epost')}
+            </label>
+            <label className="fld">
+              <span>Telefon</span>
+              <input type="tel" autoComplete="tel" maxLength={40} {...satt('telefon')} />
+              {besked('telefon')}
+            </label>
+            <label className="fld full">
+              <span>Meddelande</span>
+              <textarea rows={8} maxLength={MAX_MEDDELANDE} {...satt('meddelande')} />
+              {besked('meddelande')}
+            </label>
+            {/* Syns inte. En robot som fyller i alla fält avslöjar sig här. */}
+            <div className="dolt" aria-hidden="true">
+              <label>
+                Lämna tomt
+                <input type="text" tabIndex={-1} autoComplete="off" {...satt('webbplats')} />
+              </label>
+            </div>
+            <div className="full">
+              <label className="chk">
+                <input
+                  type="checkbox"
+                  name="samtycke"
+                  checked={falt.samtycke}
+                  onChange={(e) => {
+                    const samtycke = e.target.checked
+                    setFalt((f) => ({ ...f, samtycke }))
+                    setFel(({ samtycke: _, ...kvar }) => kvar)
+                  }}
+                  aria-invalid={fel.samtycke ? true : undefined}
+                  aria-describedby={fel.samtycke ? 'fel-samtycke' : undefined}
+                />
+                Mina uppgifter får sparas så att Markus kan svara mig
+              </label>
+              {besked('samtycke')}
+              <p className="note">
+                <a href={INTEGRITETSPOLICY} target="_blank" rel="noopener">
+                  Så hanterar Mäklarringen personuppgifter
+                </a>
+              </p>
+            </div>
+            {lage.sort === 'fel' && (
+              <div className="full strul" role="alert">
+                <p>
+                  <b>{lage.text}</b>
+                </p>
+                <p>
+                  Din text finns kvar. Du kan också ringa <a href={TELEFONLANK}>{TELEFON}</a> eller{' '}
+                  <a href={mejllank(utkast, falt.meddelande, falt.namn)}>mejla själv</a>.
+                </p>
+              </div>
+            )}
+            <div className="full">
+              <button className="btn" aria-disabled={lage.sort === 'skickar' || undefined}>
+                {lage.sort === 'skickar' ? 'Skickar' : 'Skicka till Markus'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </dialog>
+  )
+}

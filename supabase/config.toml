@@ -1,0 +1,28 @@
+# Inställningar för Supabase. `npx supabase start` använder dem lokalt, `npx supabase config push`
+# för över dem till ett riktigt projekt.
+project_id = "markus-lindhe"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = true
+jwt_expiry = 3600
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 3600
+
+# Den som loggar in första gången får mallen confirmation, alla andra magic_link. Mejlet är detsamma.
+[auth.email.template.confirmation]
+subject = "Logga in på Markus Lindhés sida"
+content_path = "./supabase/mallar/inloggning.html"
+
+[auth.email.template.magic_link]
+subject = "Logga in på Markus Lindhés sida"
+content_path = "./supabase/mallar/inloggning.html"

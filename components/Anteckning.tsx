@@ -10,6 +10,7 @@ export function Anteckning({ slug, etikett, exempel, rader }: Props) {
     <textarea
       aria-label={etikett}
       rows={rader}
+      maxLength={8000}
       placeholder={exempel}
       value={text}
       onChange={(e) => {

@@ -1,7 +1,7 @@
 import type { Bild, Hem, Hus } from './typer.ts'
 
 /** Det som behövs av en databaskoppling. Både pg.Client och en lånad koppling ur en pool passar. */
-export type Koppling = { query(sql: string): Promise<{ rows: any[] }> }
+export type Koppling = { query(sql: string, varden?: unknown[]): Promise<{ rows: any[] }> }
 
 /**
  * Läser med samma behörighet som en besökare. Då är det databasen som avgör vad som är

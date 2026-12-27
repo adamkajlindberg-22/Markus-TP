@@ -33,7 +33,7 @@ test('kontot visar hem som passar och varför', async ({ page }) => {
   await page.getByLabel('Namn').fill('Eva Test')
   await page.getByLabel('Minst antal rum').selectOption('3')
   await page.getByLabel('Uteplats').check()
-  await page.getByRole('button', { name: 'Skapa konto' }).click()
+  await page.getByRole('button', { name: 'Spara önskemålen' }).click()
   await expect(page.locator('h1')).toHaveText('Hej Eva')
   await expect(page.getByRole('heading', { name: 'Hem som passar' })).toBeVisible()
   await expect(page.locator('.acc')).toContainText('Stämmer: minst 3 rum, uteplats')
@@ -46,10 +46,20 @@ test('kontot visar hem som passar och varför', async ({ page }) => {
 test('allt raderas först efter en bekräftelse', async ({ page }) => {
   await medMinne(page, { saved: ['boulevarden-51'], prof: { name: 'Eva', feats: [] } })
   await ga(page, '/konto')
-  await page.getByRole('button', { name: 'Radera kontot och allt sparat' }).click()
+  await page.getByRole('button', { name: 'Radera allt sparat' }).click()
   expect((await minnet(page)).saved).toHaveLength(1)
+  await expect(page.getByText('Du är inte inloggad.')).toBeVisible()
   await page.getByRole('button', { name: 'Tryck igen för att radera allt' }).click()
   await expect(page.locator('h1')).toHaveText('Mitt konto')
   const m = await minnet(page)
   expect([m.saved, m.prof]).toEqual([[], null])
+})
+
+test('fokus ligger kvar på knappen när önskemålen sparas', async ({ page }) => {
+  await ga(page, '/konto')
+  await page.getByLabel('Namn').fill('Eva Test')
+  for (const namn of ['Spara önskemålen', 'Spara ändringar']) {
+    await page.getByRole('button', { name: namn }).click()
+    await expect(page.getByRole('button', { name: 'Spara ändringar' })).toBeFocused()
+  }
 })

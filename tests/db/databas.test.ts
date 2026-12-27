@@ -1,15 +1,14 @@
 import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Client } from 'pg'
-import { importera, lasDatafiler, migrera, type Datafiler } from '../../scripts/databas.ts'
+import type { Client } from 'pg'
+import { importera, lasDatafiler, type Datafiler } from '../../scripts/databas.ts'
 import { lasHem, lasHus } from '../../lib/hem-sql.ts'
+import { tillfalligDatabas } from './stod.ts'
 
-const BAS = process.env.TEST_DATABASE_URL ?? 'postgresql://postgres@127.0.0.1:54329/markus'
-const NAMN = `test_${process.pid}`
 const original = await lasDatafiler()
 
-let admin: Client
 let db: Client
+let stang: () => Promise<void>
 
 const kopia = (): Datafiler => structuredClone(original)
 const antal = async (tabell: string) => Number((await db.query(`select count(*) from ${tabell}`)).rows[0].count)
@@ -26,21 +25,10 @@ const som = async (roll: 'anon' | 'authenticated', sql: string) => {
 }
 
 before(async () => {
-  admin = new Client({ connectionString: BAS })
-  await admin.connect()
-  await admin.query(`create database ${NAMN}`)
-  const url = new URL(BAS)
-  url.pathname = `/${NAMN}`
-  db = new Client({ connectionString: url.href })
-  await db.connect()
-  await migrera(db, { lokalaRoller: true })
+  ;({ db, stang } = await tillfalligDatabas('hem'))
 })
 
-after(async () => {
-  await db?.end()
-  await admin?.query(`drop database if exists ${NAMN}`)
-  await admin?.end()
-})
+after(() => stang?.())
 
 beforeEach(async () => {
   await db.query('truncate listings, buildings cascade')

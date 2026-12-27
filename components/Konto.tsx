@@ -2,13 +2,13 @@
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { beskriv, filtrera, omraden, tillUrl } from '@/lib/filter.ts'
-import { TOMT_MINNE } from '@/lib/minne.ts'
+import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { hemSomPassar, type Profil } from '@/lib/passar.ts'
 import { EGENSKAPER } from '@/lib/smak.ts'
 import { Ikon } from './Ikon'
 import { MejlKnapp } from './Knappar'
 import { Mini } from './Kort'
-import { andra, useKlar, useMinne } from './minnet'
+import { andra, loggaUt, raderaAllt, useKlar, useKonto, useMinne } from './minnet'
 import { useSajt } from './Sajt'
 
 const MILJONER = [2, 3, 4, 5, 7, 9]
@@ -16,26 +16,32 @@ const MILJONER = [2, 3, 4, 5, 7, 9]
 export function Konto() {
   const { hem, valj, visa } = useSajt()
   const minne = useMinne()
+  const konto = useKonto()
   const klar = useKlar()
   const profil = minne.prof
   const passar = profil ? hemSomPassar(hem, profil) : []
   const sparade = valj(minne.saved).length
 
+  // Fälten fylls i på nytt när önskemålen har lästs, hämtats från kontot eller raderats, men inte när
+  // besökaren själv sparar. Då skulle knappen tappa fokus.
+  const nu = JSON.stringify(profil)
+  const [ifyllt, setIfyllt] = useState({ profil: nu, omgang: 0 })
+  if (ifyllt.profil !== nu) setIfyllt({ profil: nu, omgang: ifyllt.omgang + 1 })
+
   function spara(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const text = (k: string) => String(f.get(k) ?? '').trim()
-    andra((m) => ({
-      ...m,
-      prof: {
-        name: text('name'),
-        rmin: text('rmin'),
-        max: text('max'),
-        area: text('area'),
-        when: text('when'),
-        feats: f.getAll('feats').map(String),
-      },
-    }))
+    const prof: Profil = {
+      name: text('name'),
+      rmin: text('rmin'),
+      max: text('max'),
+      area: text('area'),
+      when: text('when'),
+      feats: f.getAll('feats').map(String),
+    }
+    setIfyllt((x) => ({ ...x, profil: JSON.stringify(prof) }))
+    andra((m) => ({ ...m, prof }))
     visa('Dina önskemål är sparade')
   }
 
@@ -45,18 +51,14 @@ export function Konto() {
       <p>
         {profil
           ? 'Ändra dina önskemål när du vill. Listan med hem uppdateras direkt.'
-          : 'Berätta vad du söker, så samlar vi hemmen som passar. Du behöver inget lösenord.'}
+          : 'Berätta vad du söker, så samlar vi hemmen som passar.'}
       </p>
-      <p className="priv">
-        Kontot sparas bara i den här webbläsaren. Ingen annan kan se det, och Markus får inget förrän du själv skickar
-        det.
-      </p>
+      {/* Tom tills det sparade har lästs, så att den som är inloggad inte ombeds logga in. */}
+      <div className="priv">{klar && <Inloggad />}</div>
       <div className="acc">
         <div>
           <h2>Det här söker jag</h2>
-          {/* Nyckeln gör att fälten fylls i på nytt när det sparade har lästs eller raderats. */}
-          <Onskemal key={`${klar}-${profil === null}`} profil={profil} omraden={omraden(hem)} spara={spara} />
-          {profil && <Radera />}
+          <Onskemal key={ifyllt.omgang} profil={profil} omraden={omraden(hem)} spara={spara} />
         </div>
         <div>
           {profil && (
@@ -115,6 +117,7 @@ export function Konto() {
             )}
           </p>
         </div>
+        {(konto || profil || sparade > 0) && <Uppgifter inloggad={Boolean(konto && !konto.utgangen)} />}
       </div>
     </div>
   )
@@ -177,7 +180,7 @@ function Onskemal({ profil, omraden, spara }: OnskemalProps) {
         </div>
       </fieldset>
       <div className="full row">
-        <button className="btn">{profil ? 'Spara ändringar' : 'Skapa konto'}</button>
+        <button className="btn">{profil ? 'Spara ändringar' : 'Spara önskemålen'}</button>
         {profil && (
           <MejlKnapp sort="wish" linje>
             Skicka önskemålen till Markus
@@ -188,27 +191,120 @@ function Onskemal({ profil, omraden, spara }: OnskemalProps) {
   )
 }
 
-/** Allt försvinner först vid ett andra tryck inom sex sekunder. */
-function Radera() {
+/** Vem som är inloggad, och vad det betyder för det som sparas. */
+function Inloggad() {
+  const { visa } = useSajt()
+  const konto = useKonto()
+  const [loggarUt, setLoggarUt] = useState(false)
+  if (!konto || konto.utgangen) {
+    return (
+      <>
+        <p>
+          {konto ? (
+            <>
+              <b>Du har loggats ut.</b> Det du har sparat ligger kvar här. Logga in igen, så följer dina senaste ändringar
+              med till kontot.
+            </>
+          ) : (
+            <>
+              <b>Du är inte inloggad.</b> Det du sparar ligger bara i den här webbläsaren. Logga in, så finns det på alla
+              dina enheter.
+            </>
+          )}
+        </p>
+        <Link className="btn" href="/logga-in">
+          Logga in
+        </Link>
+      </>
+    )
+  }
+  return (
+    <>
+      <p>
+        <b>Inloggad{konto.epost && ` som ${konto.epost}`}.</b> Det du sparar finns på alla enheter där du loggar in. Markus
+        får inget förrän du själv skickar det.
+      </p>
+      <button
+        type="button"
+        className="btn line"
+        aria-disabled={loggarUt || undefined}
+        onClick={async () => {
+          if (loggarUt) return
+          setLoggarUt(true)
+          const ok = await loggaUt()
+          setLoggarUt(false)
+          visa(ok ? 'Du är utloggad' : 'Dina senaste ändringar har inte sparats än. Försök igen om en stund.')
+        }}
+      >
+        {loggarUt ? 'Loggar ut' : 'Logga ut'}
+      </button>
+    </>
+  )
+}
+
+/** Ladda ner och radera. Allt försvinner först vid ett andra tryck inom sex sekunder. */
+function Uppgifter({ inloggad }: { inloggad: boolean }) {
   const { visa } = useSajt()
   const [saker, setSaker] = useState(false)
+  const [raderar, setRaderar] = useState(false)
   useEffect(() => {
     if (!saker) return
     const t = setTimeout(() => setSaker(false), 6000)
     return () => clearTimeout(t)
   }, [saker])
+
+  async function laddaNer() {
+    try {
+      const svar = await fetch('/api/konto/uppgifter')
+      if (!svar.ok) throw new Error(String(svar.status))
+      const adress = URL.createObjectURL(new Blob([JSON.stringify(await svar.json(), null, 2)], { type: 'application/json' }))
+      Object.assign(document.createElement('a'), { href: adress, download: 'mina-uppgifter.json' }).click()
+      setTimeout(() => URL.revokeObjectURL(adress), 10_000)
+    } catch {
+      visa('Det gick inte att hämta uppgifterna. Försök igen om en stund.')
+    }
+  }
+
+  async function radera() {
+    if (raderar) return
+    if (!saker) return setSaker(true)
+    setRaderar(true)
+    const ok = await raderaAllt()
+    setRaderar(false)
+    setSaker(false)
+    visa(ok ? 'Allt är raderat' : 'Det gick inte att radera kontot. Försök igen om en stund.')
+  }
+
   return (
-    <button
-      type="button"
-      className="link"
-      style={{ marginTop: 22 }}
-      onClick={() => {
-        if (!saker) return setSaker(true)
-        andra(() => TOMT_MINNE)
-        visa('Allt är raderat')
-      }}
-    >
-      {saker ? 'Tryck igen för att radera allt' : 'Radera kontot och allt sparat'}
-    </button>
+    <section className="mina">
+      <h2>Dina uppgifter</h2>
+      <p>
+        {inloggad ? (
+          <>
+            När du raderar kontot försvinner allt du har sparat och alla meddelanden du har skickat härifrån. Mejl som
+            Markus redan har fått kan sidan inte radera. Ring <a href={TELEFONLANK}>{TELEFON}</a> om du vill att de också
+            tas bort.
+          </>
+        ) : (
+          'Raderar du allt töms den här webbläsaren. Har du skickat meddelanden till Markus härifrån kan du ladda ner och radera dem genom att logga in med samma mejladress.'
+        )}
+      </p>
+      <div className="row">
+        {inloggad && (
+          <button type="button" className="btn line" onClick={laddaNer}>
+            Ladda ner mina uppgifter
+          </button>
+        )}
+        <button type="button" className="link" aria-disabled={raderar || undefined} onClick={radera}>
+          {raderar
+            ? 'Raderar'
+            : saker
+              ? 'Tryck igen för att radera allt'
+              : inloggad
+                ? 'Radera kontot och allt sparat'
+                : 'Radera allt sparat'}
+        </button>
+      </div>
+    </section>
   )
 }

@@ -61,23 +61,6 @@ test('bildspelet går att bläddra med knapparna', async ({ page }) => {
   await expect(forra).toBeEnabled()
 })
 
-test('intresseanmälan öppnar ett färdigt mejl till Markus', async ({ page }) => {
-  await medMinne(page, { prof: { name: 'Eva Test', feats: [] } })
-  await ga(page, '/hem/stationsvagen-12')
-  await page.locator('.box').getByRole('button', { name: 'Boka visning' }).click()
-  const ruta = page.getByRole('dialog')
-  await expect(ruta.getByRole('heading')).toHaveText('Boka visning')
-  await expect(ruta.getByLabel('Meddelande')).toHaveValue(/Stationsvägen 12[\s\S]*Eva Test/)
-  await ruta.getByLabel('Meddelande').fill('Hej & hå')
-  await expect(ruta.getByRole('link', { name: 'Öppna i mejlen' })).toHaveAttribute(
-    'href',
-    'mailto:markus.lindhe@maklarringen.se?subject=Visning%20av%20Stationsv%C3%A4gen%2012&body=Hej%20%26%20h%C3%A5',
-  )
-  await page.keyboard.press('Escape')
-  await expect(ruta).toBeHidden()
-  await expect(page.locator('.box').getByRole('button', { name: 'Boka visning' })).toBeFocused()
-})
-
 test('Visa i kvarteret öppnar kartan med rätt hus valt', async ({ page }) => {
   await ga(page, '/hem/parkallen-13')
   await page.getByRole('link', { name: 'Visa i kvarteret' }).click()

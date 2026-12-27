@@ -1,33 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
-import { Pool } from 'pg'
-import { lasHem, lasHus, type Koppling } from './hem-sql.ts'
-
-const delad = globalThis as typeof globalThis & { hempool?: Pool }
-
-function pool() {
-  if (!delad.hempool) {
-    const connectionString = process.env.DATABASE_URL
-    if (!connectionString) throw new Error('DATABASE_URL saknas. Se .env.example.')
-    delad.hempool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 5000 })
-    // Utan lyssnare stoppar ett avbrott i en vilande koppling hela servern.
-    delad.hempool.on('error', (fel) => console.error('Databaskopplingen bröts', fel))
-  }
-  return delad.hempool
-}
-
-async function med<T>(las: (db: Koppling) => Promise<T>): Promise<T> {
-  const db = await pool().connect()
-  try {
-    const svar = await las(db)
-    db.release()
-    return svar
-  } catch (fel) {
-    db.release(true)
-    throw fel
-  }
-}
+import { med } from './databas.ts'
+import { lasHem, lasHus } from './hem-sql.ts'
 
 /** Uppgifterna hämtas om var femte minut. Svarar inte databasen visas de senaste som gick att läsa. */
 const FRISKT = { revalidate: 300, tags: ['hem'] }
