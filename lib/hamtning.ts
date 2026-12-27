@@ -5,7 +5,7 @@ import type { Bild } from './typer.ts'
 export type Kallfalt = Partial<{ [K in Kallnyckel]: NonNullable<Hemfalt[K]> }>
 type Kallnyckel =
   | 'titel' | 'omrade' | 'boendeform' | 'status' | 'rum' | 'boarea' | 'biarea' | 'tomt' | 'pris' | 'franPris' | 'avgift' | 'drift'
-  | 'hyrkop' | 'rubrik' | 'beskrivning' | 'bildnotis'
+  | 'hyrkop' | 'rubrik' | 'beskrivning' | 'hojdpunkter' | 'bildnotis'
 export type Kallbild = { id: string; url: string; typ: Bild['typ'] }
 /** Svensk tid, skriven som 2027-01-10T12:00. */
 export type Kallvisning = { id: string; start: string; slut: string }
@@ -17,7 +17,7 @@ export type Senast = { falt: Kallfalt; bilder: string[]; visningar?: string[] }
 export class Hamtfel extends Error {}
 
 /** Texterna på sidan är genomgångna. Den första hämtningen skriver inte över dem, bara senare ändringar hos källan. */
-const TEXTER: (keyof Kallfalt)[] = ['titel', 'omrade', 'boendeform', 'rubrik', 'beskrivning', 'bildnotis']
+const TEXTER: (keyof Kallfalt)[] = ['titel', 'omrade', 'boendeform', 'rubrik', 'beskrivning', 'hojdpunkter', 'bildnotis']
 /** Fler än så här många hem brukar inte försvinna på en gång. Då är det troligare att sidan inte lästes rätt. */
 const rimligtBorta = (antal: number) => Math.max(3, Math.floor(antal / 3))
 

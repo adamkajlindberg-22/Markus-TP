@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { AI_BILDTEXT, STORLEK, delningsbild } from '@/lib/delningsbild'
+import { bildkalla } from '@/lib/bildkalla.ts'
+import { STORLEK, delningsbild } from '@/lib/delningsbild'
 import { STATUS, namn, pris, storlekEllerForm } from '@/lib/format.ts'
 import { allaHem, hemmet } from '@/lib/hem-data.ts'
 
@@ -17,6 +18,6 @@ export default async function Bild({ params }: { params: Promise<{ slug: string 
     rubrik: namn(h),
     rader: [storlekEllerForm(h), h.omrade, h.pris ? pris(h) : STATUS[h.status]],
     bild: h.bild,
-    bildtext: h.bildnotis ? AI_BILDTEXT : undefined,
+    bildtext: bildkalla(h.bild?.fil),
   })
 }

@@ -38,9 +38,15 @@ test('kolonilotten och projektet har ingen bolånekalkyl, hyrköpet har en förk
   await expect(page.locator('.calc')).toContainText('Hyrköp')
 })
 
-test('AI-bilden är märkt', async ({ page }) => {
-  await page.goto('/hem/taby-park-hogst-upp')
-  await expect(page.getByText('Bilden är en AI-bearbetad illustration av området, inte av lägenheten.')).toBeVisible()
+test('AI-bilder är märkta på hemmen där Mäklarringen anger det', async ({ page }) => {
+  for (const [slug, text] of [
+    ['taby-park-hogst-upp', 'Bilden är en AI-bearbetad illustration av området, inte av lägenheten.'],
+    ['boulevarden-21-tva', 'Bilderna på köket, balkongen och vardagsrummet är digitalt inredda med AI.'],
+    ['parkallen-3-van-2', 'Bilden på köket i kvällsljus är bearbetad med AI.'],
+  ] as const) {
+    await page.goto(`/hem/${slug}`)
+    await expect(page.getByText(text)).toBeVisible()
+  }
 })
 
 test('anteckningen sparas och syns på Sparat', async ({ page }) => {

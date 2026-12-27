@@ -17,6 +17,8 @@ type Med = <T>(arbete: (db: Koppling) => Promise<T>) => Promise<T>
 
 /** Efter så lång tid räknas en hämtning som inte har svarat som avbruten. */
 export const HOGST_TID = '10 minutes'
+/** Så många bilder läses på en gång. Fler skulle belasta Mäklarringens sida i onödan. */
+const SAMTIDIGT = 4
 const OVANTAT = 'Ett oväntat fel.'
 
 /** Null om en annan hämtning redan pågår. Låset gör att två som startar samtidigt inte båda kommer igång. */
@@ -68,12 +70,16 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
       const id = kant?.id ?? crypto.randomUUID()
       const bilder: Plan['bilder'] = []
       const trasiga: string[] = []
-      for (const b of nytt.bilder) {
-        const sparad = await kalla.spara(id, b.url)
-        if (!sparad) trasiga.push(b.id)
-        else {
-          uppladdade.push(sparad.fil)
-          bilder.push({ ...b, ...sparad })
+      for (let i = 0; i < nytt.bilder.length; i += SAMTIDIGT) {
+        const nu = nytt.bilder.slice(i, i + SAMTIDIGT)
+        // Alla får bli klara även om en går fel, så att inget laddas upp efter att det har städats.
+        const svar = await Promise.allSettled(nu.map((b) => kalla.spara(id, b.url)))
+        uppladdade.push(...svar.flatMap((x) => (x.status === 'fulfilled' && x.value ? [x.value.fil] : [])))
+        for (const [nr, b] of nu.entries()) {
+          const x = svar[nr]!
+          if (x.status === 'rejected') throw x.reason
+          if (x.value) bilder.push({ ...b, ...x.value })
+          else trasiga.push(b.id)
         }
       }
       const senast = {

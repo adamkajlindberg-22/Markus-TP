@@ -202,6 +202,25 @@ test('går databasen sönder mitt i skrivningen rullas allt tillbaka och uppladd
   assert.deepEqual(uppladdade, [])
 })
 
+test('bilderna behåller källans ordning, och går en fel städas även de som blev klara samtidigt', async () => {
+  const bilder = Array.from({ length: 6 }, (_, i) => ({ id: `b${i}`, url: `https://bild.test/${i}`, typ: 'foto' as const }))
+  const hem = [...(await somNu()), { ...NYTT, bilder }]
+  // Senare bilder blir klara först.
+  const spara = (trasig?: string) => async (id: string, url: string) => {
+    const nr = Number(url.at(-1))
+    await new Promise((r) => setTimeout(r, 40 - nr * 6))
+    if (url === trasig) throw new Hamtfel('Bilderna hos Mäklarringen gick inte att läsa (500).')
+    const fil = `/bilder/egna/${id}/${nr}.webp`
+    uppladdade.push(fil)
+    return { fil, bredd: 8, hojd: 6 }
+  }
+  const r = await kor(hem, { spara: spara('https://bild.test/5') })
+  assert.ok(typeof r === 'object' && 'fel' in r)
+  assert.deepEqual(uppladdade, [])
+  await kor(hem, { spara: spara() })
+  assert.deepEqual((await adminHem(db, MARKUS, await idFor('objnytt')))!.bilder.map((b) => b.fil.at(-6)), ['0', '1', '2', '3', '4', '5'])
+})
+
 test('går varningen inte att mejla provas den igen vid nästa fel', async () => {
   await kor([], { varna: async () => Promise.reject(new Error('mejlet nere')) })
   await kor([])

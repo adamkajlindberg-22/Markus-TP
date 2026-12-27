@@ -40,6 +40,15 @@ test('uppgifterna om ett hem läses, och det som inte står utelämnas', () => {
   assert.deepEqual(Object.keys(tomt), ['titel', 'omrade', 'boendeform', 'status', 'franPris', 'hyrkop'])
 })
 
+test('rader med plus är höjdpunkter, och den korta texten används när den långa saknas', () => {
+  const plus = '+ Högst upp\r\n+  Balkong\r\n\r\nVälkommen hit.\r\n\r\nTvå plus två + ett.'
+  const vantat = [['Högst upp', 'Balkong'], ['Välkommen hit.', 'Två plus två + ett.']]
+  for (const mer of [{ LongSaleDescription: sv(plus) }, { LongSaleDescription: null, ShortSaleDescription: sv(plus) }, { LongSaleDescription: sv(plus), ShortSaleDescription: sv('Kort') }]) {
+    const { hojdpunkter, beskrivning } = tolka(mer).falt
+    assert.deepEqual([hojdpunkter, beskrivning], vantat)
+  }
+})
+
 test('status, hyrköp, från-pris och boendeform översätts, och en okänd status lämnas orörd', () => {
   for (const [Status, NewConstruction, vantat] of [
     ['2', false, 'snart'], ['11', false, 'snart'], ['3', false, 'salu'], ['3', true, 'ny'], ['12', true, 'ny'], ['4', true, 'sald'], ['10', false, 'sald'], ['8', false, undefined],

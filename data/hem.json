@@ -488,7 +488,7 @@
       "ordning": 16,
       "kallordning": 8,
       "visa_kalkyl": true,
-      "bildnotis": null,
+      "bildnotis": "Bilden på köket i kvällsljus är bearbetad med AI.",
       "egenskaper": [
         "Balkong",
         "Högt upp"
@@ -870,7 +870,7 @@
       "ordning": 8,
       "kallordning": 13,
       "visa_kalkyl": true,
-      "bildnotis": null,
+      "bildnotis": "Bilderna på köket, balkongen och vardagsrummet är digitalt inredda med AI.",
       "egenskaper": [
         "Balkong",
         "Låg avgift",

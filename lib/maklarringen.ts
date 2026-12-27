@@ -86,7 +86,10 @@ export function tolkaHem(html: string, adress: Adress, nu = new Date()): Kallhem
   const bilder = poster(d.Images)
     .filter((b) => b.ShowImageOnInternet === true)
     .sort((a, b) => Number(a.OrderNumber) - Number(b.OrderNumber))
-  const beskrivning = stycken(String(svenska(d.LongSaleDescription) ?? ''))
+  const rader = String(svenska(d.LongSaleDescription) || svenska(d.ShortSaleDescription) || '').split('\n')
+  const arPunkt = (rad: string) => /^\s*\+/.test(rad)
+  const hojdpunkter = rader.filter(arPunkt).flatMap((rad) => stada(rad.replace('+', '')) || [])
+  const beskrivning = stycken(rader.filter((rad) => !arPunkt(rad)).join('\n'))
 
   const falt: { [K in keyof Kallfalt]: Kallfalt[K] | undefined } = {
     titel,
@@ -104,6 +107,7 @@ export function tolkaHem(html: string, adress: Adress, nu = new Date()): Kallhem
     hyrkop: d.LeasePurchase === true,
     rubrik: text(svenska(d.SaleHeadline)),
     beskrivning: beskrivning.length ? beskrivning : undefined,
+    hojdpunkter: hojdpunkter.length ? hojdpunkter : undefined,
     // Mäklarringen skriver själv "AI Styling" eller "AI - Skymning" vid bilderna det gäller.
     bildnotis: bilder.some((b) => /^AI\b/.test(text(b.Text) ?? '')) ? 'Minst en bild är bearbetad med AI.' : undefined,
   }

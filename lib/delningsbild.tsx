@@ -74,6 +74,3 @@ export async function delningsbild({ rubrik, rader, bild, bildtext }: Innehall) 
     },
   )
 }
-
-/** Källan som licensen CC BY-SA 4.0 kräver när bilden visas utanför sidan. */
-export const AI_BILDTEXT = 'AI-bearbetad efter foto av Wafflelover2025, CC BY-SA 4.0'

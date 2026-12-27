@@ -17,5 +17,7 @@ export const mejlaMarkus: Skicka = (anmalan) => mejla(brev(anmalan, SAJT_URL))
 export const mejlaHamtfel = (fel: string) =>
   mejla({
     amne: 'Hemmen gick inte att hämta från Mäklarringen',
-    text: `${fel}\n\nInget på din sida har ändrats. De senaste uppgifterna ligger kvar, och sidan försöker igen av sig själv.\nDu får inget nytt mejl förrän det har fungerat igen.\n\nSe läget: ${SAJT_URL}/admin`,
+    text: `${fel}\n\nInget på din sida har ändrats. De senaste uppgifterna ligger kvar.\n${
+      process.env.HAMTA_HEM === 'ja' ? 'Sidan försöker igen av sig själv om en timme.' : 'Försök igen med knappen Hämta nu.'
+    }\nGår det fel flera gånger i rad får du bara det här mejlet.\n\nSe läget: ${SAJT_URL}/admin`,
   })
