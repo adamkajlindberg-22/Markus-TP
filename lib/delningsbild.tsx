@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import sharp from 'sharp'
+import { lasBild } from './bildlager.ts'
 import type { Bild } from './typer.ts'
 
 export const STORLEK = { width: 1200, height: 630 }
@@ -19,7 +20,7 @@ export async function delningsbild({ rubrik, rader, bild, bildtext }: Innehall) 
     typsnitt('hedvig-letters-serif.woff'),
     typsnitt('hanken-grotesk-600.woff'),
     bild &&
-      sharp(await readFile(join(process.cwd(), 'public', bild.fil)))
+      sharp(await lasBild(bild.fil))
         .resize(FOTO.bredd, FOTO.hojd, { fit: bild.typ === 'planritning' ? 'contain' : 'cover', background: '#fff' })
         .flatten({ background: '#fff' })
         .jpeg({ quality: 86 })

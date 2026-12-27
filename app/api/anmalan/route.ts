@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache'
 import { after } from 'next/server'
 import { mejlaAnmalan, mejlaResten, sparaAnmalan } from '@/lib/anmalan-sql.ts'
 import { lasAnmalan } from '@/lib/anmalan.ts'
@@ -33,7 +34,12 @@ export async function POST(req: Request) {
       return svara({ fel: 'Det har skickats många meddelanden härifrån. Vänta en timme, eller ring eller mejla.' }, 429)
     }
     const konto = await avsandarkonto(req)
-    await med((db) => sparaAnmalan(db, anmalan, konto))
+    const svar = await med((db) => sparaAnmalan(db, anmalan, konto))
+    if (anmalan.visning) revalidateTag('hem', { expire: 0 })
+    if (svar !== 'sparad') {
+      const visning = svar === 'full' ? 'Den visningen är fullbokad. Välj en annan tid.' : 'Den tiden finns inte längre. Välj en annan.'
+      return svara({ fel: 'Tiden går inte att välja.', falt: { visning } }, 409)
+    }
   } catch (fel) {
     console.error('Anmälan gick inte att spara', fel)
     return svara({ fel: 'Det gick inte att skicka just nu.' }, 503)

@@ -23,6 +23,10 @@ const IKONER = {
       <path d="M12 11v5.5M12 7.7v.01" />
     </>
   ),
+  mail: <path d="M3.5 6h17v12.5h-17ZM4 6.5l8 6.5 8-6.5" />,
+  upp: <path d="m5 14.5 7-7 7 7" />,
+  ned: <path d="m5 9.5 7 7 7-7" />,
+  grepp: <path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="2.6" />,
   undo: <path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9" />,
 }
 

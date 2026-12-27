@@ -60,6 +60,7 @@ async function hamtaLagring() {
   if (existsSync(`${till}/${klart}`)) return till
   console.log('Bygger bildlagringen. Det behövs bara första gången ...')
   kor('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, till)
+  kor('npx', ['patch-package'], {}, till)
   kor('npm', ['rebuild', 'fs-xattr', 'esbuild'], {}, till)
   kor(process.execPath, ['build.js'], {}, till)
   kor('npx', ['resolve-tspaths'], {}, till)
@@ -97,6 +98,8 @@ async function stoppa() {
     if (await vart()) process.kill(Number(pid))
     // Programmet släpper sin port först när det har avslutats. Startas nästa innan dess kommer det inte igång.
     for (let i = 0; await vart(); i++) {
+      // Bildlagringen kan vänta länge på öppna anslutningar. Filerna är redan skrivna, så den får avbrytas.
+      if (i === 8) process.kill(Number(pid), 'SIGKILL')
       if (i === 40) throw new Error(`${namn} (process ${pid}) går inte att stoppa.`)
       await new Promise((r) => setTimeout(r, 250))
     }
@@ -118,7 +121,8 @@ if (process.argv[2] === 'stop') {
   await medDatabas(async (db, url) => {
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw new Error('DATABASE_URL måste peka på den här datorn.')
     await db.query(await readFile(new URL('../supabase/lokal/roller.sql', import.meta.url), 'utf8'))
-    await db.query('create schema if not exists auth')
+    // Rättigheterna är desamma som i Supabase. Utan dem kan databasens regler inte fråga vem som är inloggad.
+    await db.query('create schema if not exists auth; grant usage on schema auth to anon, authenticated, service_role')
     const databas = url.href
     url.search = '?search_path=auth&sslmode=disable'
     const mall = `http://127.0.0.1:${PORT.supabase}/mallar/inloggning.html`

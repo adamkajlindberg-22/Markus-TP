@@ -177,3 +177,7 @@ export function lasVisning(v: Record<string, unknown>, idag: string): { visning:
   if (platser && !/^[1-9]\d{0,2}$/.test(platser)) fel.platser = 'Skriv ett antal mellan 1 och 999, eller lämna tomt.'
   return Object.keys(fel).length ? { fel } : { visning: { dag, fran, till, platser: platser ? Number(platser) : null } }
 }
+
+export const BOENDEFORMER = [
+  'Bostadsrätt', 'Ägarlägenhet', 'Villa', 'Radhus', 'Kedjehus', 'Parhus', 'Fritidshus', 'Kolonilott', 'Tomt', 'Nybyggnadsprojekt',
+]

@@ -6,7 +6,7 @@ import { Omdomen } from '@/components/Bladdra'
 import { GamlaLankar } from '@/components/GamlaLankar'
 import { Rutnat } from '@/components/Kort'
 import { Kvarteret } from '@/components/Kvarteret'
-import { allaHem, allaHus } from '@/lib/hem-data.ts'
+import { hemTillSalu, allaHus } from '@/lib/hem-data.ts'
 import { tillKort } from '@/lib/kort.ts'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
@@ -24,7 +24,7 @@ const startbild = getImageProps({
 }).props
 
 export default async function Startsida() {
-  const [hem, hus] = await Promise.all([allaHem(), allaHus()])
+  const [hem, hus] = await Promise.all([hemTillSalu(), allaHus()])
   return (
     <>
       <GamlaLankar />

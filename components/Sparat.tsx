@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { STATUS, decimal, kommalista, kr, namn, pris, storlekEllerForm } from '@/lib/format.ts'
+import { STATUS, decimal, kommalista, kr, namn, pris, storlekEllerForm, tillSalu } from '@/lib/format.ts'
 import { satJamfor, satSparat } from '@/lib/minne.ts'
 import type { HemKort } from '@/lib/typer.ts'
 import { Anteckning } from './Anteckning'
@@ -88,7 +88,7 @@ export function Sparat() {
 
 const RADER: [string, (h: HemKort) => string | null | false][] = [
   ['Pris', (h) => h.pris !== null && pris(h)],
-  ['Pris per m²', (h) => h.pris !== null && h.boarea !== null && kr(h.pris / h.boarea)],
+  ['Pris per m²', (h) => tillSalu(h) && h.pris !== null && h.boarea !== null && kr(h.pris / h.boarea)],
   ['Avgift per månad', (h) => h.avgift !== null && kr(h.avgift)],
   ['Rum', (h) => h.rum !== null && decimal(h.rum)],
   ['Boarea', (h) => h.boarea !== null && `${decimal(h.boarea)} m²`],

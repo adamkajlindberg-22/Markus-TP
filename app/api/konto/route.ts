@@ -3,6 +3,7 @@ import { flytta, spara } from '@/lib/konto-sql.ts'
 import { lasAndringar, lasKontominne } from '@/lib/konto.ts'
 import { lasJson, svara } from '@/lib/http.ts'
 import { kontotFinnsInte, kravInloggning, markeraInloggad, saknarAnvandare } from '@/lib/inloggning.ts'
+import { arAgent } from '@/lib/maklare-sql.ts'
 
 /** Sparar det som ändrats och svarar med allt på kontot. Med `flytta` läggs hela webbläsarens minne till. */
 export async function POST(req: Request) {
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
       ? await med((db) => flytta(db, vem.id, lasKontominne(data.flytta)))
       : { minne: await med((db) => spara(db, vem.id, lista)), behollKontots: false }
     await markeraInloggad(vem.id)
-    return svara({ ...vem, ...svar })
+    // Bara så att kontosidan kan visa en länk. Behörigheten prövas på nytt i /admin.
+    return svara({ ...vem, ...svar, maklare: await med((db) => arAgent(db, vem.id)) })
   } catch (fel) {
     if (saknarAnvandare(fel)) return kontotFinnsInte()
     console.error('Kontot gick inte att spara', fel)

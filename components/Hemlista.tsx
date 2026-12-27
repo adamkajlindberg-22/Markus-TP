@@ -1,8 +1,7 @@
 'use client'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { SORTERING, TOMT, aktivt, filtrera, franUrl, gomdaUtanPris, omraden, tillUrl, type Filter } from '@/lib/filter.ts'
-import { STATUS } from '@/lib/format.ts'
+import { SORTERING, STATUSVAL, TOMT, aktivt, filtrera, franUrl, gomdaUtanPris, omraden, tillUrl, type Filter } from '@/lib/filter.ts'
 import { sparaSokning } from '@/lib/minne.ts'
 import { MejlKnapp } from './Knappar'
 import { Rutnat } from './Kort'
@@ -16,7 +15,7 @@ const RUM: Val = [['', 'Alla'], ['1', '1 rum'], ['2', '2 rum'], ['3', '3 rum'], 
 const YTA: Val = [['', 'Alla'], ['35', '35 m²'], ['50', '50 m²'], ['70', '70 m²'], ['100', '100 m²']]
 const PRIS: Val = [['', 'Alla'], ['2000000', '2 miljoner'], ['4000000', '4 miljoner'], ['5000000', '5 miljoner'], ['9000000', '9 miljoner']]
 const ORDNING: Val = [['', 'Markus urval'], ...Object.entries(SORTERING).map(([k, v]) => [k, v.text] as const)]
-const FLIKAR: Val = [['', 'Alla'], ...Object.entries(STATUS)]
+const FLIKAR: Val = [['', 'Alla'], ...STATUSVAL]
 
 export function Hemlista() {
   const { hem, visa } = useSajt()

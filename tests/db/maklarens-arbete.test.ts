@@ -60,7 +60,7 @@ test('den som inte är mäklare kan inte ändra något, ens genom samma kod', as
   assert.equal(await sparaHem(db, EVA, hem, { pris: 1_000_000 }), false)
   assert.equal(await publicera(db, EVA, hem, false), false)
   assert.equal(await svaraOmSaknat(db, EVA, hem, 'sald'), false)
-  assert.equal((await adminAnmalningar(db, EVA)).length, 0)
+  assert.equal((await adminAnmalningar(db, EVA)).anmalningar.length, 0)
   await assert.rejects(laggTillBild(db, EVA, hem, bild), /row-level security/)
   await assert.rejects(sparaVisning(db, EVA, hem, { dag: '2030-01-14', fran: '17:00', till: '17:30', platser: null }), /row-level security/)
   assert.ok((await oppna('boulevarden-51'))!.pris !== 1_000_000)
@@ -90,8 +90,11 @@ test('bilder läggs sist, kan byta plats och raderas', async () => {
   assert.deepEqual([foton.length, foton.at(-1)], [5, id])
   await ordnaBilder(db, MARKUS, hem, [...foton].reverse())
   assert.equal((await oppna('boulevarden-51'))!.foton[0]!.alt, 'Kök')
-  await sparaBild(db, MARKUS, id, { rum: 'Planritning', alt: 'Planritning' })
+  await sparaBild(db, MARKUS, id, { rum: 'Kök', egen: '' })
+  assert.match((await adminHem(db, MARKUS, hem))!.bilder.find((x) => x.id === id)!.alt, /^Kök, Boulevarden/)
+  await sparaBild(db, MARKUS, id, { rum: 'Planritning', egen: 'Hela våningen' })
   b = (await adminHem(db, MARKUS, hem))!.bilder
+  assert.equal(b.find((x) => x.id === id)!.alt, 'Hela våningen')
   assert.deepEqual(b.filter((x) => x.typ === 'planritning').map((x) => x.id), [id])
   assert.equal(await raderaBild(db, MARKUS, id), '/bilder/egna/a.webp')
   await importera(db, await lasDatafiler())
@@ -125,13 +128,14 @@ test('inkorgen visar det senaste först, och status och radering fungerar', asyn
       [hem, namn, i],
     )
   }
-  const lista = await adminAnmalningar(db, MARKUS)
+  const { anmalningar: lista } = await adminAnmalningar(db, MARKUS)
   assert.deepEqual(lista.map((a) => [a.namn, a.status, a.hem]), [['Andra', 'ny', 'Boulevarden 51'], ['Första', 'ny', 'Boulevarden 51']])
   assert.equal(await sattAnmalningsstatus(db, MARKUS, lista[0]!.id, 'klar'), true)
   assert.equal((await adminLista(db, MARKUS)).nyaAnmalningar, 1)
+  assert.deepEqual((await adminAnmalningar(db, MARKUS)).antal, { ny: 1, kontaktad: 0, klar: 1 })
   assert.equal(await raderaAnmalan(db, EVA, lista[0]!.id), false)
   assert.equal(await raderaAnmalan(db, MARKUS, lista[0]!.id), true)
-  assert.equal((await adminAnmalningar(db, MARKUS)).length, 1)
+  assert.equal((await adminAnmalningar(db, MARKUS)).anmalningar.length, 1)
 })
 
 test('bara egna hem som inte syns går att radera, och bildernas filer lämnas tillbaka', async () => {

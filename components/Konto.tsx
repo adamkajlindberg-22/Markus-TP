@@ -224,6 +224,11 @@ function Inloggad() {
         <b>Inloggad{konto.epost && ` som ${konto.epost}`}.</b> Det du sparar finns på alla enheter där du loggar in. Markus
         får inget förrän du själv skickar det.
       </p>
+      {konto.maklare && (
+        <Link className="btn" href="/admin" style={{ marginRight: 12 }}>
+          Till mäklarens vy
+        </Link>
+      )}
       <button
         type="button"
         className="btn line"

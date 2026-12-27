@@ -2,6 +2,7 @@
 import { andringar, koa, lasAndringar, medKonto, tillampa, type Andring, type Kontominne } from '@/lib/konto.ts'
 import { MINNESNYCKEL, TOMT_MINNE, arObjekt, las, type Minne } from '@/lib/minne.ts'
 import { lagring } from './lagring'
+import { maklarutkast } from './maklarutkast'
 import { paborjade } from './paborjat'
 
 export { useKlar } from './lagring'
@@ -17,12 +18,13 @@ type Konto = {
   ko: Andring[]
   /** Inloggningen har gått ut. Kön ligger kvar till nästa gång samma person loggar in. */
   utgangen: boolean
+  maklare: boolean
 }
 
 function lasKonto(json: string | null): Konto | null {
   const v: unknown = json && JSON.parse(json)
   if (!arObjekt(v) || typeof v.id !== 'string') return null
-  return { id: v.id, epost: String(v.epost ?? ''), ko: lasAndringar(v.ko) ?? [], utgangen: v.utgangen === true }
+  return { id: v.id, epost: String(v.epost ?? ''), ko: lasAndringar(v.ko) ?? [], utgangen: v.utgangen === true, maklare: v.maklare === true }
 }
 
 /** Ändringar som inte hann skickas innan någon annan loggade in, per konto. */
@@ -56,6 +58,7 @@ const glom = () => {
   konto.satt(null)
   minne.satt(TOMT_MINNE)
   paborjade.clear()
+  maklarutkast.satt(null)
 }
 
 function lagUndan(id: string, ko: Andring[]) {
@@ -71,7 +74,7 @@ export function gattUt() {
 }
 
 export type Synksvar = 'klart' | 'utloggad' | 'fel'
-type Kontosvar = { id: string; epost: string; minne: Kontominne; behollKontots: boolean }
+type Kontosvar = { id: string; epost: string; maklare: boolean; minne: Kontominne; behollKontots: boolean }
 
 const inloggadSom = () => /(?:^|; )konto=([0-9a-f-]{36})/.exec(document.cookie)?.[1] ?? null
 const samma = (a: Andring) => (b: Andring) => JSON.stringify(a) === JSON.stringify(b)
@@ -143,7 +146,7 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
     // Det som ligger här hör till ett annat konto och finns kvar där. Det som inte är skickat får vänta på sin ägare.
     lagUndan(k.id, k.ko)
     glom()
-    k = { id, epost: '', ko: [], utgangen: false }
+    k = { id, epost: '', ko: [], utgangen: false, maklare: false }
     konto.satt(k)
   }
   const flytta = k ? null : minne.hamta()
@@ -185,7 +188,7 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
     ? andringar(flytta, minne.hamta())
     : (konto.hamta()?.ko ?? []).filter((a) => !skickat.some(samma(a)))
   const kvar = koa(vantande.hamta()?.[id] ?? [], nyss)
-  konto.satt({ id: s.id, epost: s.epost, ko: kvar, utgangen: false })
+  konto.satt({ id: s.id, epost: s.epost, ko: kvar, utgangen: false, maklare: s.maklare })
   if (vantande.hamta()?.[id]) lagUndan(id, [])
   minne.satt(medKonto(minne.hamta(), tillampa({ ...minne.hamta(), ...s.minne }, kvar)))
   behollKontots = s.behollKontots

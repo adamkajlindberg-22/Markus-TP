@@ -3,15 +3,12 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies, headers } from 'next/headers'
 import { isIP } from 'node:net'
 import { avsandare, svara } from './http.ts'
-import { SAJT_URL } from './sajt.ts'
+import { KAKA, KONTOKAKA } from './kaka.ts'
 
-/** Talar om för sidan vem som är inloggad. Ger ingen behörighet, den finns i de låsta kakorna. */
-const KONTOKAKA = 'konto'
-const KAKA = { path: '/', sameSite: 'lax', secure: SAJT_URL.startsWith('https:') } as const
 const ETT_AR = 365 * 24 * 60 * 60
 
 /** All inloggning går via servern, så sidans skript kommer aldrig åt nycklarna i kakorna. */
-export async function inloggningstjanst() {
+export async function supabase() {
   const { SUPABASE_URL, SUPABASE_NYCKEL } = process.env
   if (!SUPABASE_URL || !SUPABASE_NYCKEL) throw new Error('SUPABASE_URL eller SUPABASE_NYCKEL saknas. Se .env.example.')
   const [kakor, h] = await Promise.all([cookies(), headers()])
@@ -20,12 +17,20 @@ export async function inloggningstjanst() {
     cookieOptions: { ...KAKA, httpOnly: true },
     cookies: {
       getAll: () => kakor.getAll(),
-      setAll: (nya) => nya.forEach(({ name, value, options }) => kakor.set(name, value, options)),
+      setAll: (nya) => {
+        try {
+          nya.forEach(({ name, value, options }) => kakor.set(name, value, options))
+        } catch {
+          // Sidor får inte skriva kakor. För /admin har proxy.ts redan förnyat inloggningen.
+        }
+      },
     },
     // Annars räknar Supabase alla besökare som en och samma avsändare, eftersom anropen kommer härifrån.
     global: { headers: isIP(ip) ? { 'sb-forwarded-for': ip } : {} },
-  }).auth
+  })
 }
+
+export const inloggningstjanst = async () => (await supabase()).auth
 
 export const markeraInloggad = async (id: string) =>
   (await cookies()).set(KONTOKAKA, id, { ...KAKA, maxAge: ETT_AR })
@@ -35,6 +40,9 @@ export async function glomInloggning() {
   for (const { name } of kakor.getAll()) if (name.startsWith('sb-') || name === KONTOKAKA) kakor.delete(name)
 }
 
+/** Bara ett tydligt nej loggar ut. Strular tjänsten, eller är den överbelastad, är besökaren kvar. */
+export const tydligtNej = ({ status }: { status?: number }) => status !== undefined && status >= 400 && status < 500 && status !== 429
+
 export type Inloggad = { id: string; epost: string }
 
 /** Den inloggade, eller ett färdigt svar när ingen är det. */
@@ -43,8 +51,7 @@ export async function kravInloggning(): Promise<Inloggad | Response> {
   if (data) return { id: data.claims.sub, epost: data.claims.email ?? '' }
   if (!error) return utloggad()
   if (error.code === 'user_not_found') return kontotFinnsInte()
-  // Bara ett tydligt nej loggar ut. Strular tjänsten, eller är den överbelastad, är besökaren kvar.
-  if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) return utloggad()
+  if (tydligtNej(error)) return utloggad()
   console.error('Inloggningstjänsten svarar inte som den ska', error)
   return svara({ fel: 'Kontot går inte att nå just nu.' }, 503)
 }

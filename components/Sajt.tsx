@@ -1,18 +1,19 @@
 'use client'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { tillSalu } from '@/lib/format.ts'
 import { mejl, type Mejlsort, type Utkast } from '@/lib/mejl.ts'
 import { smak } from '@/lib/smak.ts'
-import type { HemKort } from '@/lib/typer.ts'
+import type { HemKort, Visning } from '@/lib/typer.ts'
 import { Anmalningsruta } from './Anmalningsruta'
 import { borjaSynka, useMinne } from './minnet'
 
 type Sajt = {
-  /** Alla publicerade hem i Markus urval. */
+  /** Alla hem som går att köpa, i Markus urval. */
   hem: HemKort[]
-  /** Hemmen med de här adresserna. Hem som inte finns kvar hoppas över. */
+  /** Hemmen med de här adresserna, även sålda. Hem som inte finns kvar hoppas över. */
   valj: (slugs: string[]) => HemKort[]
   /** Öppnar formuläret till Markus med ett färdigt utkast. */
-  skriv: (sort: Mejlsort, hem?: HemKort) => void
+  skriv: (sort: Mejlsort, hem?: HemKort, visningar?: Visning[]) => void
   /** Kort besked längst ned på skärmen. */
   visa: (text: string) => void
 }
@@ -42,13 +43,14 @@ export function SajtProvider({ hem, children }: { hem: HemKort[]; children: Reac
   const sajt = useMemo<Sajt>(() => {
     const valj = (slugs: string[]) => slugs.flatMap((s) => hem.find((h) => h.slug === s) ?? [])
     return {
-      hem,
+      hem: hem.filter(tillSalu),
       valj,
       visa,
-      skriv: (sort, h) =>
+      skriv: (sort, h, visningar) =>
         setUtkast(
           mejl(sort, {
             hem: h,
+            visningar,
             profil: minne.prof,
             sparade: valj(minne.saved),
             smak: smak(valj(minne.liked), valj(minne.nope)),

@@ -3,13 +3,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { lasAnmalan, MAX_MEDDELANDE, type Falt, type Falttext } from '@/lib/anmalan.ts'
 import { INTEGRITETSPOLICY, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { mejllank, type Utkast } from '@/lib/mejl.ts'
+import { kommande, stor, tid } from '@/lib/tid.ts'
 import { Ikon } from './Ikon'
 import { useKonto, useMinne } from './minnet'
 import { paborjade } from './paborjat'
 
 type Lage = { sort: 'skriver' } | { sort: 'skickar' } | { sort: 'fel'; text: string } | { sort: 'tack'; mejlad: boolean }
 
-const ORDNING: Falt[] = ['namn', 'epost', 'telefon', 'meddelande', 'samtycke']
+const ORDNING: Falt[] = ['visning', 'namn', 'epost', 'telefon', 'meddelande', 'samtycke']
 
 /** Som crypto.randomUUID, som saknas när sidan provas utan https från en telefon på samma nät. */
 function nyttId() {
@@ -27,8 +28,10 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
   const nyckel = JSON.stringify([utkast.typ, utkast.hem, utkast.text])
   const [forra] = useState(() => paborjade.get(nyckel))
   const forsok = useRef(forra?.forsok ?? null)
+  // Rutan öppnas alltid av ett tryck, så klockan läses bara i webbläsaren.
+  const [visningar] = useState(() => kommande(utkast.visningar ?? [], Date.now()))
   const [falt, setFalt] = useState(
-    forra?.falt ?? { namn, epost, telefon: '', meddelande: utkast.text, samtycke: false, webbplats: '' },
+    forra?.falt ?? { namn, epost, telefon: '', meddelande: utkast.text, visning: visningar.find((v) => !v.fullbokad)?.id ?? '', samtycke: false, webbplats: '' },
   )
   const [fel, setFel] = useState<Falttext>({})
   const [lage, setLage] = useState<Lage>({ sort: 'skriver' })
@@ -88,6 +91,7 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
     'aria-invalid': (k in fel && true) || undefined,
     'aria-describedby': k in fel ? `fel-${k}` : undefined,
   })
+  const vald = visningar.find((v) => v.id === falt.visning)
   const besked = (k: Falt) =>
     fel[k] && (
       <span className="fel" id={`fel-${k}`}>
@@ -119,6 +123,7 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
                 <a href={TELEFONLANK}>{TELEFON}</a>.
               </p>
             )}
+            {vald && <p>Du har valt visningen {tid(vald)}. Markus hör av sig och bekräftar.</p>}
             <p style={{ margin: '10px 0 24px' }}>
               Svaret kommer till {[falt.epost.trim(), falt.telefon.trim()].filter(Boolean).join(' eller ')}.
             </p>
@@ -132,6 +137,21 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
               <h2 id="anmalningsrubrik">{utkast.rubrik}</h2>
               <p>Fyll i din mejladress eller ditt telefonnummer, så att Markus kan svara.</p>
             </div>
+            {visningar.length > 0 && (
+              <label className="fld full">
+                <span>Visning</span>
+                <select {...satt('visning')}>
+                  <option value="">Ingen av tiderna passar</option>
+                  {visningar.map((v) => (
+                    <option key={v.id} value={v.id} disabled={v.fullbokad}>
+                      {stor(tid(v))}
+                      {v.fullbokad && ', fullbokad'}
+                    </option>
+                  ))}
+                </select>
+                {besked('visning')}
+              </label>
+            )}
             <label className="fld full">
               <span>Namn</span>
               <input type="text" autoComplete="name" maxLength={120} {...satt('namn')} />

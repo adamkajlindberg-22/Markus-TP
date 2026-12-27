@@ -36,7 +36,7 @@ export function Fot({ kontrollerad }: { kontrollerad: string | null }) {
         </li>
       </ul>
       <small>
-        Objekt och bilder kommer från Mäklarringen{kontrollerad && ` och kontrollerades ${datum(kontrollerad)}`}. Pris
+        Objekt och bilder kommer från Mäklarringen och Markus Lindhé.{kontrollerad && ` Uppgifterna från Mäklarringen kontrollerades ${datum(kontrollerad)}.`} Pris
         och tillgänglighet kan ha ändrats, så se alltid originalannonsen. Bilden högst upp på startsidan och bilden till
         ”Högst upp i Täby Park” är AI-bearbetade efter{' '}
         <a

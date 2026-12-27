@@ -25,3 +25,5 @@ export async function lasJson(req: Request): Promise<Record<string, unknown> | R
 
 /** Besökarens nätadress enligt servern framför sidan. Används bara för att räkna försök. */
 export const avsandare = (h: Headers) => h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'okänd'
+
+export const arUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
