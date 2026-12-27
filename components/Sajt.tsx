@@ -6,6 +6,7 @@ import { smak } from '@/lib/smak.ts'
 import type { HemKort } from '@/lib/typer.ts'
 import { Anmalningsruta } from './Anmalningsruta'
 import { borjaSynka, useMinne } from './minnet'
+import { borjaSkickaSvep } from './rumsko'
 
 type Sajt = {
   /** Alla hem som går att köpa, i Markus urval. */
@@ -33,6 +34,7 @@ export function SajtProvider({ hem, children }: { hem: HemKort[]; children: Reac
   const klocka = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(borjaSynka, [])
+  useEffect(borjaSkickaSvep, [])
 
   const visa = useCallback((text: string) => {
     setBesked(text)

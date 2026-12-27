@@ -8,6 +8,8 @@ import { iso, type Koppling } from './hem-sql.ts'
 export type Rum = {
   kod: string
   antal: 1 | 2
+  /** Ger den här personen en egen ordning på hemmen. Den andras lämnas aldrig ut. */
+  ordning: string
   giltigTill: string
   /** Mina egna svep, från hemmets adress till svar. */
   mina: Record<string, 'y' | 'n'>
@@ -44,7 +46,7 @@ export const skapaRum = (db: Koppling, nyckel: string): Promise<string> =>
   })
 
 const RUM_SQL = `
-  select r.kod, ${iso('r.giltig_till')} as "giltigTill", m.id as jag,
+  select r.kod, ${iso('r.giltig_till')} as "giltigTill", m.id as jag, md5(m.id::text) as ordning,
     (select count(*)::int from swipe_room_members x where x.room_id = r.id) as antal,
     coalesce((select json_object_agg(l.slug, case when v.gillar then 'y' else 'n' end)
       from swipe_room_votes v join listings l on l.id = v.listing_id where v.member_id = m.id), '{}') as mina,

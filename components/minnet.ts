@@ -2,10 +2,12 @@
 import { andringar, koa, lasAndringar, medKonto, tillampa, type Andring, type Kontominne } from '@/lib/konto.ts'
 import type { Bevakningar, Bevakningsval } from '@/lib/bevakning-sql.ts'
 import { MINNESNYCKEL, TOMT_MINNE, arObjekt, las, lasFilter, type Minne } from '@/lib/minne.ts'
+import { brytEfter, ensam } from './ensam'
 import { kartminne } from './kartminne'
 import { lagring } from './lagring'
 import { maklarutkast } from './maklarutkast'
 import { paborjade } from './paborjat'
+import { rumsko } from './rumsko'
 
 export { useKlar } from './lagring'
 
@@ -23,6 +25,8 @@ type Konto = {
   maklare: boolean
   /** Det som ger mejl om nya hem. Finns bara på kontot. */
   bevakar: Bevakningar
+  /** Utskicken är i gång på servern. */
+  utskick: boolean
 }
 
 const INGET_BEVAKAS: Bevakningar = { smak: false, sokningar: [] }
@@ -39,6 +43,7 @@ function lasKonto(json: string | null): Konto | null {
     utgangen: v.utgangen === true,
     maklare: v.maklare === true,
     bevakar: lasBevakar(v.bevakar),
+    utskick: v.utskick === true,
   }
 }
 
@@ -89,16 +94,10 @@ export function gattUt() {
 }
 
 export type Synksvar = 'klart' | 'utloggad' | 'fel'
-type Kontosvar = { id: string; epost: string; maklare: boolean; bevakar: Bevakningar; minne: Kontominne; behollKontots: boolean }
+type Kontosvar = { id: string; epost: string; maklare: boolean; bevakar: Bevakningar; utskick: boolean; minne: Kontominne; behollKontots: boolean }
 
 const inloggadSom = () => /(?:^|; )konto=([0-9a-f-]{36})/.exec(document.cookie)?.[1] ?? null
 const samma = (a: Andring) => (b: Andring) => JSON.stringify(a) === JSON.stringify(b)
-
-function brytEfter(ms: number) {
-  const c = new AbortController()
-  setTimeout(() => c.abort(), ms)
-  return c.signal
-}
 
 const skicka = (adress: string, data: object, keepalive = false) =>
   fetch(adress, {
@@ -108,24 +107,6 @@ const skicka = (adress: string, data: object, keepalive = false) =>
     keepalive,
     signal: brytEfter(20_000),
   })
-
-/**
- * En flik i taget pratar med kontot. Annars kan ett sent svar i en flik skriva tillbaka det som en
- * annan just har loggat ut från. Svarar inte den andra fliken i tid fortsätter den här ändå.
- */
-export async function ensam<T>(gor: () => Promise<T>): Promise<T> {
-  if (!navigator.locks) return gor()
-  let fickTuren = false
-  try {
-    return await navigator.locks.request('lindhe-konto', { signal: brytEfter(8000) }, () => {
-      fickTuren = true
-      return gor()
-    })
-  } catch (fel) {
-    if (fickTuren) throw fel
-    return gor()
-  }
-}
 
 let klocka: ReturnType<typeof setTimeout> | undefined
 let senast = 0
@@ -161,7 +142,7 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
     // Det som ligger här hör till ett annat konto och finns kvar där. Det som inte är skickat får vänta på sin ägare.
     lagUndan(k.id, k.ko)
     glom()
-    k = { id, epost: '', ko: [], utgangen: false, maklare: false, bevakar: INGET_BEVAKAS }
+    k = { id, epost: '', ko: [], utgangen: false, maklare: false, bevakar: INGET_BEVAKAS, utskick: false }
     konto.satt(k)
   }
   const flytta = k ? null : minne.hamta()
@@ -203,7 +184,7 @@ async function synkaNu(lamnar: boolean): Promise<Synksvar> {
     ? andringar(flytta, minne.hamta())
     : (konto.hamta()?.ko ?? []).filter((a) => !skickat.some(samma(a)))
   const kvar = koa(vantande.hamta()?.[id] ?? [], nyss)
-  konto.satt({ id: s.id, epost: s.epost, ko: kvar, utgangen: false, maklare: s.maklare, bevakar: lasBevakar(s.bevakar) })
+  konto.satt({ id: s.id, epost: s.epost, ko: kvar, utgangen: false, maklare: s.maklare, bevakar: lasBevakar(s.bevakar), utskick: s.utskick })
   if (vantande.hamta()?.[id]) lagUndan(id, [])
   minne.satt(medKonto(minne.hamta(), tillampa({ ...minne.hamta(), ...s.minne }, kvar)))
   behollKontots = s.behollKontots
@@ -232,6 +213,12 @@ export function borjaSynka() {
   }
 }
 
+/** Hämtar kontot på nytt när något har ändrats på servern. Ett svar som redan är på väg kan vara för gammalt. */
+export async function hamtaKontot() {
+  await pagar
+  if (inloggadSom() || konto.hamta()) await synka()
+}
+
 /** Körs direkt efter en inloggning. Svarar med vad besökaren behöver veta. */
 export async function valkommen(): Promise<{ ok: boolean; behollKontots: boolean }> {
   await pagar
@@ -240,7 +227,7 @@ export async function valkommen(): Promise<{ ok: boolean; behollKontots: boolean
 }
 
 /** Slår på eller av mejl om nya hem. Väntar in kön, så att en sökning som nyss sparades finns på kontot. */
-export async function bevaka(val: Bevakningsval): Promise<Synksvar> {
+export async function bevaka(val: Bevakningsval): Promise<Synksvar | 'fullt'> {
   await pagar
   return ensam(async () => {
     const k = konto.hamta()
@@ -251,6 +238,7 @@ export async function bevaka(val: Bevakningsval): Promise<Synksvar> {
         gattUt()
         return 'utloggad'
       }
+      if (svar.status === 422) return 'fullt'
       if (!svar.ok) return 'fel'
       const bevakar = lasBevakar(await svar.json())
       const nu = konto.hamta()
@@ -299,6 +287,7 @@ export async function raderaAllt(kontot: boolean): Promise<Synksvar> {
     glom()
     vantande.satt(null)
     kartminne.satt(null)
+    rumsko.satt(null)
     return 'klart'
   })
 }

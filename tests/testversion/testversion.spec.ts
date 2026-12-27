@@ -20,7 +20,7 @@ const oppna = async (page: Page, sida: string) => {
   await page.goto(sida, { waitUntil: 'networkidle' })
 }
 
-const SIDOR = ['', 'hem/', 'hem/stationsvagen-12/', 'kvarteret/', 'svep/', 'sparat/', 'konto/', 'logga-in/', 'salja/', 'om/']
+const SIDOR = ['', 'hem/', 'hem/stationsvagen-12/', 'hem/boulevarden-46/skriv-ut/', 'kvarteret/', 'svep/', 'sparat/', 'konto/', 'logga-in/', 'salja/', 'om/']
 
 for (const sida of SIDOR) {
   test(`/${sida} öppnas direkt, är märkt som testversion och syns inte i sökmotorer`, async ({ page }) => {
@@ -78,6 +78,29 @@ test('ett hem går att öppna, spara och hitta igen, och tillbakalänken minns f
 test('kartan kan öppnas med ett visst hus valt', async ({ page }) => {
   await oppna(page, 'kvarteret/?hem=parkallen-31a')
   await expect(page.locator('.side')).toContainText('Parkallén 31A')
+})
+
+test('kartan går att se vid andra tider på dygnet', async ({ page }) => {
+  await oppna(page, 'kvarteret/')
+  const tid = page.getByRole('slider', { name: /annan tid/ })
+  const ljus = page.locator('[data-skede]').first()
+  await tid.fill('0')
+  await expect(ljus).toHaveAttribute('data-skede', 'natt')
+  await tid.fill('720')
+  await expect(ljus).toHaveAttribute('data-skede', 'dag')
+})
+
+test('hemmet går att skriva ut, och det som kräver en server säger det', async ({ page }) => {
+  await oppna(page, 'hem/boulevarden-46/')
+  await page.getByRole('link', { name: 'Skriv ut inför visningen' }).click()
+  await expect(page.locator('h1')).toHaveText('Boulevarden 46')
+  await expect(page.getByRole('button', { name: 'Skriv ut' })).toBeVisible()
+  await oppna(page, 'svep/')
+  await expect(page.getByText('Svep tillsammans går inte att prova i testversionen')).toBeVisible()
+  for (const adress of ['', 'salja/']) {
+    await oppna(page, adress)
+    await expect(page.getByRole('main')).not.toContainText('som inte annonseras')
+  }
 })
 
 test('formuläret går att prova men skickar inget', async ({ page }) => {

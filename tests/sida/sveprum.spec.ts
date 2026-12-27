@@ -23,6 +23,14 @@ async function annanTelefon(browser: Browser, adress: string) {
   return page
 }
 
+/** Hemmen ligger i olika ordning för var och en, så det går inte att gissa vilket som ligger överst. */
+const overstaHemmet = async (page: Page) => (await page.locator(overst).getAttribute('data-slug'))!
+const rummet = async (page: Page) => (await (await page.request.get(`/api${new URL(page.url()).pathname}`)).json()).rum
+/** Sveper på alla hem utom de som pekas ut, direkt mot servern. */
+const svepResten = async (page: Page, adress: string, utom: string[]) => {
+  for (const { slug } of HEM) if (!utom.includes(slug)) await page.request.post(`/api${adress}`, { data: { gor: 'svep', hem: slug, d: 'n' } })
+}
+
 async function gaMed(page: Page) {
   await page.getByRole('button', { name: 'Gå med och svep' }).click()
   await expect(page.locator(overst)).toBeVisible()
@@ -31,15 +39,22 @@ async function gaMed(page: Page) {
 test('två webbläsare i samma rum får en gemensam träff utan att ladda om', async ({ page, browser }) => {
   const adress = await nyttRum(page)
   await expect(page.getByText('Väntar på att någon ska gå med')).toBeVisible()
+  const hem = await overstaHemmet(page)
   await gilla(page)
   await framme(page, 1)
 
   const du = await annanTelefon(browser, adress)
   await gaMed(du)
+  // Den som använder tangentbord eller skärmläsare följer med till den nya sidan.
+  await expect(du.locator('h1')).toBeFocused()
   await expect(page.getByText('Ni är två i rummet')).toBeVisible()
   await expect(traffar(du)).toContainText('Inga ännu')
+  await svepResten(du, adress, [hem])
+  await du.reload()
+  await framme(du, 18)
+  expect(await overstaHemmet(du)).toBe(hem)
   await gilla(du)
-  for (const p of [du, page]) await expect(traffar(p).getByRole('link', { name: /Boulevarden 21, fyran/ })).toBeVisible()
+  for (const p of [du, page]) await expect(traffar(p).locator(`a[href="/hem/${hem}"]`).first()).toBeVisible()
   await du.context().close()
 })
 
@@ -50,10 +65,8 @@ test('den andras nej syns aldrig, varken på sidan eller i det som skickas', asy
   await gaMed(du)
   await expect(page.getByText('Ni är två i rummet')).toBeVisible()
   const fore = await (await page.request.get(`/api${adress}`)).json()
-  await nej(du)
-  await framme(du, 1)
+  await du.request.post(`/api${adress}`, { data: { gor: 'svep', hem: await overstaHemmet(page), d: 'n' } })
   await gilla(du)
-  await framme(du, 2)
   expect(await (await page.request.get(`/api${adress}`)).json()).toEqual(fore)
   await gilla(page)
   await framme(page, 1)
@@ -92,10 +105,11 @@ test('svepen ligger kvar efter omladdning, går att ångra och rör inte det egn
   await framme(page, 2)
   await page.getByRole('button', { name: 'Ångra senaste svepet' }).click()
   await framme(page, 1)
-  await expect.poll(async () => Object.keys((await (await page.request.get(`/api${new URL(page.url()).pathname}`)).json()).rum.mina).length).toBe(1)
+  const nasta = await overstaHemmet(page)
+  await expect.poll(async () => Object.keys((await rummet(page)).mina).length).toBe(1)
   await page.reload()
   await framme(page, 1)
-  await expect(page.locator(overst)).toContainText('Parkallén 31A')
+  expect(await overstaHemmet(page)).toBe(nasta)
   const m = await minnet(page)
   expect([m.liked ?? [], m.saved ?? []]).toEqual([[], []])
 })
@@ -113,6 +127,36 @@ test.describe('utan nät', () => {
     await expect(page.getByText('Svepen skickas när uppkopplingen är tillbaka')).toBeHidden()
     await page.reload()
     await framme(page, 1)
+  })
+
+  test('svep som inte hann skickas överlever att sidan laddas om', async ({ page }, info) => {
+    baraDator(info.project.name)
+    await nyttRum(page)
+    await page.route('**/api/svep/**', (r) => r.abort('connectionreset'))
+    await gilla(page)
+    await framme(page, 1)
+    await gilla(page)
+    await framme(page, 2)
+    await expect(page.getByText('Svepen skickas när uppkopplingen är tillbaka')).toBeVisible()
+    expect(Object.keys((await rummet(page)).mina)).toHaveLength(0)
+    await page.unroute('**/api/svep/**')
+    await page.reload()
+    await framme(page, 2)
+    await expect.poll(async () => Object.keys((await rummet(page)).mina).length).toBe(2)
+  })
+
+  test('svepen skickas även om man har gått vidare till ett hem', async ({ page }, info) => {
+    baraDator(info.project.name)
+    const adress = await nyttRum(page)
+    await page.route('**/api/svep/**', (r) => r.abort('connectionreset'))
+    await gilla(page)
+    await framme(page, 1)
+    await expect(page.getByText('Svepen skickas när uppkopplingen är tillbaka')).toBeVisible()
+    await page.getByRole('link', { name: /Läs mer om/ }).click()
+    await expect(page).toHaveURL(/\/hem\//)
+    await page.unroute('**/api/svep/**')
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await expect.poll(async () => Object.keys((await (await page.request.get(`/api${adress}`)).json()).rum.mina).length).toBe(1)
   })
 })
 
@@ -153,6 +197,38 @@ test('den som lämnar rummet lämnar plats åt någon annan', async ({ page, bro
   await du.getByRole('button', { name: 'Tryck igen för att lämna' }).click()
   await expect(du).toHaveURL(/\/svep$/)
   await expect(page.getByText('Väntar på att någon ska gå med')).toBeVisible()
+  await du.context().close()
+})
+
+test('den som lämnar i en flik och går med igen i en annan börjar om med alla hem', async ({ page, context, browser }, info) => {
+  baraDator(info.project.name)
+  const adress = await nyttRum(page)
+  const du = await annanTelefon(browser, adress)
+  await gaMed(du)
+  await gilla(page)
+  await framme(page, 1)
+  const andraFliken = await context.newPage()
+  await ga(andraFliken, adress)
+  await framme(andraFliken, 1)
+  await page.request.post(`/api${adress}`, { data: { gor: 'lamna' } })
+  await andraFliken.getByRole('button', { name: 'Gå med och svep' }).click()
+  await framme(andraFliken, 0)
+  await page.evaluate(() => dispatchEvent(new Event('focus')))
+  await framme(page, 0)
+  await du.context().close()
+})
+
+test('efter att ha läst om ett hem kommer man tillbaka till rummet, inte till inbjudan', async ({ page, browser }, info) => {
+  baraDator(info.project.name)
+  const adress = await nyttRum(page)
+  const du = await annanTelefon(browser, adress)
+  await gaMed(du)
+  await gilla(du)
+  await framme(du, 1)
+  await du.getByRole('link', { name: /Läs mer om/ }).click()
+  await expect(du).toHaveURL(/\/hem\//)
+  await du.goBack()
+  await framme(du, 1)
   await du.context().close()
 })
 

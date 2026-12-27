@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const vad = data.smak === true ? { smak: true as const } : arObjekt(data.filter) ? { filter: lasFilter(data.filter) } : null
   if (!vad || typeof pa !== 'boolean' || JSON.stringify(vad).length > 2000) return svara({ fel: 'Fel format.' }, 400)
   try {
-    await med((db) => sattBevakning(db, vem.id, { ...vad, pa } as Bevakningsval))
+    if (!(await med((db) => sattBevakning(db, vem.id, { ...vad, pa } as Bevakningsval)))) return svara({ fel: 'Du har redan 100 sparade sökningar.' }, 422)
     return svara(await med((db) => bevakningar(db, vem.id)))
   } catch (fel) {
     if (saknarAnvandare(fel)) return kontotFinnsInte()

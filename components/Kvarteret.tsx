@@ -108,6 +108,7 @@ export function Kvarteret({ hus, niva, start, nu: servertid }: Props) {
   const nu = lysande.find((b) => b.slug === valt)
   const ram = useRef<HTMLDivElement>(null)
   const klocka = useKlocka(servertid)
+  const reglage = useRef<HTMLInputElement>(null)
   const nara = useNara(ram, niva === 1)
   const nya = useNytanda(
     lysande.flatMap((b) => b.hem.map((h) => h.slug)),
@@ -192,6 +193,7 @@ export function Kvarteret({ hus, niva, start, nu: servertid }: Props) {
                     {klocka.vald ? 'Klockan' : 'Just nu, klockan'} <b>{klockslag(klocka.minut)}</b>, {klocka.skede}
                   </span>
                   <input
+                    ref={reglage}
                     type="range"
                     min={0}
                     max={DYGN - 10}
@@ -202,7 +204,15 @@ export function Kvarteret({ hus, niva, start, nu: servertid }: Props) {
                     onChange={(e) => klocka.valj(Number(e.target.value))}
                   />
                 </label>
-                <button type="button" className="link" disabled={!klocka.vald} onClick={() => klocka.valj(null)}>
+                <button
+                  type="button"
+                  className="link"
+                  disabled={!klocka.vald}
+                  onClick={() => {
+                    klocka.valj(null)
+                    reglage.current?.focus() // Knappen försvinner när den har tryckts.
+                  }}
+                >
                   Visa ljuset just nu
                 </button>
                 <p>

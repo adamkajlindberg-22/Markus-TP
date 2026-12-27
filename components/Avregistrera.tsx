@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
+import { hamtaKontot } from './minnet'
 
 type Lage = 'pagar' | 'klart' | 'okand' | 'fel'
 
@@ -16,6 +17,7 @@ export function Avregistrera({ nyckel }: { nyckel: string }) {
     try {
       const { ok, status } = await fetch(adress, { method: 'POST' })
       setLage(ok ? 'klart' : status === 404 ? 'okand' : 'fel')
+      if (ok) hamtaKontot() // Är samma person inloggad här ska Mitt konto visa att mejlen är av.
     } catch {
       setLage('fel')
     }

@@ -62,13 +62,14 @@ export function skede(vid: number): Skede {
 
 const solensMinuter = (dag: string) => {
   const start = tidpunkt(dag, 0)
-  return Array.from({ length: DYGN }, (_, m) => ({ m, ...solen(start + m * MINUT) })).filter((x) => x.hojd > HORISONT)
+  return Array.from({ length: DYGN }, (_, m) => ({ vid: start + m * MINUT, ...solen(start + m * MINUT) })).filter((x) => x.hojd > HORISONT)
 }
 
 /** När solen går upp och ner, i minuter efter midnatt. I Täby gör den det varje dag. */
 export function soltider(dag: string): { upp: number; ner: number } {
   const uppe = solensMinuter(dag)
-  return { upp: uppe[0]!.m, ner: uppe.at(-1)!.m }
+  // Klockan läses av på nytt, eftersom den hoppar en timme två dagar om året.
+  return { upp: minutNu(uppe[0]!.vid).minut, ner: minutNu(uppe.at(-1)!.vid).minut }
 }
 
 /**
@@ -95,7 +96,7 @@ export function solpunkt(hojd: number, riktning: number): { x: number; y: number
 /** Solens väg över kartan från uppgång till nedgång. */
 export const solbana = (dag: string) =>
   solensMinuter(dag)
-    .filter((x) => x.m % 10 === 0)
+    .filter((_, i) => i % 10 === 0)
     .map((x) => solpunkt(x.hojd, x.riktning))
 
 const SKYMNING = {

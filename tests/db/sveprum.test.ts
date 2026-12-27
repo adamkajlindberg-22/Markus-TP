@@ -30,6 +30,14 @@ const tva = async () => {
   return kod
 }
 
+test('båda får en egen ordning på hemmen, och ingen får veta den andras', async () => {
+  const kod = await tva()
+  const [a, b] = [await rummet(kod, A), await rummet(kod, B)]
+  assert.notEqual(a.ordning, b.ordning)
+  assert.equal((await rummet(kod, A)).ordning, a.ordning)
+  assert.ok(!JSON.stringify(a).includes(b.ordning))
+})
+
 test('den som skapar rummet är med, och den andra kommer in först när den själv väljer det', async () => {
   const kod = await skapaRum(db, A)
   assert.match(kod, /^[a-z0-9]{12}$/)

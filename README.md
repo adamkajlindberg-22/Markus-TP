@@ -4,8 +4,9 @@ Webbplats för fastighetsmäklare Markus Lindhé på Mäklarringen Täby. Den by
 statisk prototyp, som är facit för utseende, texter och beteende.
 
 Klart hittills är **etapp 1** (samma sida på riktig grund), **etapp 2** (konton, sparat på alla
-enheter och formulär som går till Markus) och **etapp 3** (Markus egen vy på `/admin` och hämtning av
-hem från Mäklarringen). Allt körs än så länge på den egna datorn. Inget riktigt
+enheter och formulär som går till Markus), **etapp 3** (Markus egen vy på `/admin` och hämtning av
+hem från Mäklarringen) och **etapp 4** (levande karta, svep tillsammans, mejl om nya hem och visningen
+längs planritningen). Allt körs än så länge på den egna datorn. Inget riktigt
 Supabase-projekt och ingen riktig mejltjänst är kopplad.
 
 ## Kom igång
@@ -44,6 +45,34 @@ sätta visningstider och följa upp anmälningar. Alla andra får svaret att sid
 Det som är skrivet men inte sparat ligger kvar i telefonen tills det sparas, ångras eller tills Markus
 loggar ut. Har samma uppgift om ett hem ändrats på en annan enhet eller av en hämtning visas båda, och
 Markus väljer. Reglerna finns i `lib/hemutkast.ts`.
+
+**Hem som inte annonseras** läggs in på en egen sida i vyn. Besökaren ser område, boendeform, storlek och
+en prisnivå i steg om en halv miljon, och bara när Markus har kryssat i att säljaren har godkänt det.
+Antalet på sidan räknas därifrån. Finns inga, nämns inget antal.
+
+**Fotona på planritningen** pekas ut under Bilder. Har minst ett foto en plats visas ritningen bredvid
+bilderna på hemmets sida. Tas ritningen bort försvinner platserna, eftersom de hörde till den.
+
+## Mejl om nya hem
+
+Den som är inloggad kan slå på mejl för en sparad sökning eller för hem som liknar dem de har gillat.
+Allt är avstängt från början. Med `SKICKA_BEVAKNINGAR=ja` skickar servern dem var femte minut, och
+`npm run bevakningar:skicka` gör det för hand. Reglerna finns i `lib/bevakning.ts` och `lib/bevakning-sql.ts`:
+
+- Ett hem mejlas tidigast 15 minuter efter att det publicerats, så att ett misstag hinner ångras.
+- Samma person får högst ett mejl om samma hem. Ett hem räknas som nytt första gången det syns, så det
+  händer inget om Markus döljer det och visar det igen. Hem som personen redan har svept på mejlas inte.
+- Går mejlet inte iväg försöker servern igen, med allt längre väntan för en adress som aldrig fungerar.
+  Kvitterar mejlservern inte ett mejl den har tagit emot skickas det inte en gång till.
+- Mejlet säger varför hemmet passar och har en länk som stänger av allt med ett klick.
+
+## Svep tillsammans
+
+Ett rum är för två personer och kräver inget konto. Den som skapar rummet får en länk att skicka. Vem
+som är vem avgörs av en kaka i webbläsaren, och databasen sparar bara ett kontrolltal av den. Servern
+lämnar aldrig ut den andras nej eller hur långt den andra har kommit. Hemmen kommer i en egen ordning för
+var och en (`lib/blanda.ts`), annars skulle en träff avslöja att den andra har sagt nej till hemmen före.
+Svep som inte kommer fram ligger kvar i webbläsaren och skickas när det går. Rummet raderas efter 30 dagar.
 
 ## Hämta hem från Mäklarringen
 
@@ -111,7 +140,7 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 | `app/` | Sidorna, stilmallen och typsnitten |
 | `components/` | Delarna som sidorna byggs av |
 | `app/admin/` | Mäklarens vy |
-| `app/api/` | Inloggning, konto, anmälningar och mäklarens ändringar |
+| `app/api/` | Inloggning, konto, anmälningar, svep tillsammans och mäklarens ändringar |
 | `lib/` | Reglerna: kalkyl, smak, matchning, filter, konto, anmälningar |
 | `data/` | Hemmen och husen som läses in i databasen |
 | `supabase/migrations/` | Databasens tabeller och behörighet |
@@ -140,6 +169,8 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 - **Bilder** som Markus väljer förminskas i telefonen och ritas om på servern (`lib/forminska.ts`), så
   att uppgifter om plats och tid aldrig följer med. De ligger i Supabases bildlagring och visas via
   `/bilder/egna/`.
+- **Kartan** ritas som en inbäddad bild vars färger styrs av stilmallen. Tiden på dygnet räknas ut i
+  `lib/dygn.ts` från solens läge över Täby. Solbanan är en förenkling och tar inte hänsyn till skuggor.
 - **Gamla länkar** som `/#hem-boulevarden-51` leder till `/hem/boulevarden-51`.
 
 ## Inför lansering
@@ -160,6 +191,10 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 - **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja. Stänger
   driftmiljön av servern när ingen besöker sidan måste den köra `npm run anmalningar:skicka`
   regelbundet, annars kan en försenad anmälan bli liggande.
+- **Mejl om nya hem.** Sätt `SKICKA_BEVAKNINGAR=ja` först när Mäklarringen har godkänt utskicken. Tills
+  dess står det på Mitt konto att utskicken inte är i gång.
+  Stänger driftmiljön av servern när ingen besöker sidan måste den köra `npm run bevakningar:skicka`
+  regelbundet.
 - **Integritet.** Texten vid formuläret, integritetstexten och hur länge anmälningar sparas ska
   godkännas av Mäklarringen innan formulären tar emot riktiga uppgifter. Inget raderas automatiskt än.
 - Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` ska stämmas av med Finansinspektionen och
@@ -167,4 +202,4 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 - Startbilden och bilden till "Högst upp i Täby Park" är AI-bearbetade efter ett foto av
   Wafflelover2025 på Wikimedia Commons, CC BY-SA 4.0. Källan måste stå kvar så länge bilderna används.
   Byt dem mot riktiga foton före lansering.
-- Markus behöver bekräfta uppgiften om 22 hem som inte annonseras, annars ska texten bort.
+- Hem som inte annonseras läggs in av Markus, ett i taget, när säljaren har sagt ja.

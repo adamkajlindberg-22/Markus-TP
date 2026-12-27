@@ -30,7 +30,8 @@ export default async function Utskriftssida({ params }: Props) {
         </Link>
       </p>
       <h1>{h.titel}</h1>
-      <p>{kommalista([h.tillagg, storlek(h), h.omrade, pris(h)])}</p>
+      <p>{kommalista([h.tillagg, storlek(h), h.omrade])}</p>
+      <p className="utpris">{pris(h)}</p>
       <SkrivUt />
       {tillSalu(h) && <Visningstider visningar={h.visningar} />}
       <section>

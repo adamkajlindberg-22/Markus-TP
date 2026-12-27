@@ -9,6 +9,15 @@ const minuter = (kl: string) => {
 }
 const nara = (a: number, b: number, hogst: number) => assert.ok(Math.abs(a - b) <= hogst, `${a} ska vara nära ${b}`)
 
+test('soltiderna stämmer även dagarna då klockan ställs om', () => {
+  // Dagen före och efter ska bara skilja sig någon minut från omställningsdagen, bortsett från timmen.
+  const pa = (dag: string) => soltider(dag)
+  for (const [dag, efter] of [['2026-03-29', '2026-03-30'], ['2026-10-25', '2026-10-26']] as const) {
+    assert.ok(Math.abs(pa(dag).upp - pa(efter).upp) < 5, `${dag} upp ${klockslag(pa(dag).upp)}`)
+    assert.ok(Math.abs(pa(dag).ner - pa(efter).ner) < 5, `${dag} ner ${klockslag(pa(dag).ner)}`)
+  }
+})
+
 test('klockslaget i Täby blir rätt tidpunkt både sommar och vinter', () => {
   assert.equal(new Date(tidpunkt('2026-12-27', minuter('14.30'))).toISOString(), '2026-12-27T13:30:00.000Z')
   assert.equal(new Date(tidpunkt('2026-06-21', minuter('14.30'))).toISOString(), '2026-06-21T12:30:00.000Z')

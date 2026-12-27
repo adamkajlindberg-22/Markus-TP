@@ -1,6 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { blanda } from '@/lib/blanda.ts'
 import { namn } from '@/lib/format.ts'
 import type { Rumsvar } from '@/lib/sveprum-sql.ts'
 import { tidskort } from '@/lib/tid.ts'
@@ -8,55 +9,46 @@ import type { HemKort } from '@/lib/typer.ts'
 import { useKlar } from './lagring'
 import { MejlKnapp } from './Knappar'
 import { Mini } from './Kort'
+import { fragaRummet, glomRummet, laggIKon, skickaVantande, vantande, type Svep } from './rumsko'
 import { Rumsknapp } from './Rumsknapp'
 import { SakerKnapp } from './SakerKnapp'
 import { useSajt } from './Sajt'
 import { Svephog } from './Svephog'
-
-type Mitt = { hem: string; d: 'y' | 'n' | null }
 
 /** Så ofta sidan frågar efter nya träffar, i millisekunder. Glesare när inget har hänt på fem minuter. */
 const OFTA = 3000
 const SALLAN = 20_000
 const FEM_MINUTER = 5 * 60_000
 
-/**
- * Rummet på servern. Egna svep syns direkt och skickas ett i taget. Går det inte ligger de kvar i kön
- * tills uppkopplingen är tillbaka.
- */
+/** Rummet på servern. Egna svep syns direkt och läggs i kön i `rumsko.ts` tills de har kommit fram. */
 function useRum(kod: string, borjan: Rumsvar) {
   const { valj, visa } = useSajt()
   const [svar, setSvar] = useState(borjan)
-  const [mina, setMina] = useState<Mitt[]>([])
+  const [ko, setKo] = useState<Svep[]>([])
+  /** Hemmen jag har svept på sedan sidan öppnades, för att kunna ångra. */
+  const [svepNyss, setSvepNyss] = useState<string[]>([])
   const [avbrott, setAvbrott] = useState(false)
-  const ko = useRef<Mitt[]>([])
   const pagar = useRef(false)
   const senast = useRef(0)
   const kanda = useRef(borjan.lage === 'med' ? borjan.rum.gemensamma : [])
 
   const ta = useCallback(
     (nytt: Rumsvar) => {
+      if (nytt.lage !== 'med') {
+        // Den som har lämnat, kanske i en annan flik, börjar om från början nästa gång.
+        glomRummet(kod)
+        setSvepNyss([])
+      }
       setSvar(nytt)
-      if (nytt.lage !== 'med') return
-      const nya = nytt.rum.gemensamma.filter((s) => !kanda.current.includes(s))
-      kanda.current = nytt.rum.gemensamma
+      setKo(vantande(kod))
+      const gemensamma = nytt.lage === 'med' ? nytt.rum.gemensamma : []
+      const nya = gemensamma.filter((s) => !kanda.current.includes(s))
+      kanda.current = gemensamma
       if (!nya.length) return
       senast.current = Date.now()
       visa(`Ni gillar båda ${valj(nya).map(namn).join(' och ')}`)
     },
-    [valj, visa],
-  )
-
-  const fraga = useCallback(
-    async (data?: object) => {
-      const r = await fetch(`/api/svep/${kod}`, {
-        ...(data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true }),
-        signal: AbortSignal.timeout(10_000),
-      })
-      if (!r.ok) throw new Error(String(r.status))
-      return (await r.json()) as Rumsvar
-    },
-    [kod],
+    [kod, valj, visa],
   )
 
   const synka = useCallback(async () => {
@@ -64,66 +56,76 @@ function useRum(kod: string, borjan: Rumsvar) {
     pagar.current = true
     try {
       do {
-        const forst = ko.current[0]
-        const nytt = await fraga(forst && { gor: 'svep', ...forst })
-        if (forst) ko.current.shift()
-        ta(nytt)
-      } while (ko.current.length)
+        let fickSvar = false
+        await skickaVantande(kod, (s) => {
+          fickSvar = true
+          ta(s)
+        })
+        if (!fickSvar) ta(await fragaRummet(kod))
+      } while (vantande(kod).length)
       setAvbrott(false)
     } catch {
+      setKo(vantande(kod))
       setAvbrott(true)
     } finally {
       pagar.current = false
     }
-  }, [fraga, ta])
+  }, [kod, ta])
 
+  // Sidan kan ha hämtats ur webbläsarens minne, eller ha ändrats i en annan flik. Därför kontrolleras läget
+  // alltid när den öppnas och när man kommer tillbaka till den. Den som är med frågar dessutom hela tiden.
   const inne = svar.lage === 'med'
   useEffect(() => {
-    if (!inne) return
     let klocka: ReturnType<typeof setTimeout>
     senast.current = Date.now()
     const varv = () => {
       clearTimeout(klocka)
       if (document.visibilityState === 'visible') void synka()
-      klocka = setTimeout(varv, Date.now() - senast.current < FEM_MINUTER ? OFTA : SALLAN)
+      if (inne) klocka = setTimeout(varv, Date.now() - senast.current < FEM_MINUTER ? OFTA : SALLAN)
     }
     const tillbaka = () => document.visibilityState === 'visible' && varv()
     varv()
     document.addEventListener('visibilitychange', tillbaka)
+    addEventListener('focus', tillbaka)
     addEventListener('online', tillbaka)
     return () => {
       clearTimeout(klocka)
       document.removeEventListener('visibilitychange', tillbaka)
+      removeEventListener('focus', tillbaka)
       removeEventListener('online', tillbaka)
     }
   }, [inne, synka])
 
-  const svep = (hem: string, d: Mitt['d']) => {
+  const svep = (hem: string, d: Svep['d']) => {
     senast.current = Date.now()
-    ko.current.push({ hem, d })
-    setMina((m) => [...m, { hem, d }])
+    laggIKon(kod, hem, d)
+    setKo(vantande(kod))
+    if (d) setSvepNyss((s) => [...s, hem])
     void synka()
   }
-  // Det senaste jag gjorde här gäller före serverns svar, som kan vara på väg.
+  // Det som väntar i kön gäller före serverns svar.
   const svepta = new Set(svar.lage === 'med' ? Object.keys(svar.rum.mina) : [])
-  for (const { hem, d } of mina) d ? svepta.add(hem) : svepta.delete(hem)
-  const sista = mina.findLast(({ hem, d }) => d && svepta.has(hem))
+  for (const { hem, d } of ko) d ? svepta.add(hem) : svepta.delete(hem)
+  const sista = svepNyss.findLast((hem) => svepta.has(hem))
   return {
     svar,
     svepta,
     svep,
-    angra: sista ? () => svep(sista.hem, null) : null,
-    besked: avbrott && (ko.current.length ? 'Svepen skickas när uppkopplingen är tillbaka' : 'Listan uppdateras när uppkopplingen är tillbaka'),
+    angra: sista ? () => svep(sista, null) : null,
+    besked: avbrott && (ko.length ? 'Svepen skickas när uppkopplingen är tillbaka' : 'Listan uppdateras när uppkopplingen är tillbaka'),
     gaMed: async () => {
       try {
-        ta(await fraga({ gor: 'med' }))
+        ta(await fragaRummet(kod, { gor: 'med' }))
+        return true
       } catch {
         visa('Det gick inte att gå med. Kontrollera uppkopplingen och försök igen.')
+        return false
       }
     },
     lamna: async () => {
       try {
-        await fraga({ gor: 'lamna' })
+        await fragaRummet(kod, { gor: 'lamna' })
+        glomRummet(kod)
         return true
       } catch {
         visa('Det gick inte att lämna rummet. Försök igen om en stund.')
@@ -138,7 +140,15 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
   const router = useRouter()
   const klar = useKlar()
   const { svar, svepta, svep, angra, besked, gaMed, lamna } = useRum(kod, borjan)
-  const slutrubrik = useRef<HTMLHeadingElement>(null)
+  const rubrik = useRef<HTMLHeadingElement>(null)
+  const nyssMed = useRef(false)
+  const inne = svar.lage === 'med'
+
+  // Knappen som trycktes försvinner, så den som använder tangentbord eller skärmläsare flyttas till rubriken.
+  useEffect(() => {
+    if (inne && nyssMed.current) rubrik.current?.focus()
+    nyssMed.current = false
+  }, [inne])
 
   if (svar.lage === 'borta') {
     return (
@@ -160,16 +170,23 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
         rubrik="Svep tillsammans"
         text="Någon vill hitta hem tillsammans med dig. Ni sveper var för sig, och hemmen ni båda gillar samlas i en lista. Ingen ser vad den andra säger nej till. Du behöver inget konto."
       >
-        <button type="button" className="btn" onClick={gaMed}>
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            nyssMed.current = true
+            if (!(await gaMed())) nyssMed.current = false
+          }}
+        >
           Gå med och svep
         </button>
       </Besked>
     )
   }
 
-  const { antal, giltigTill, gemensamma } = svar.rum
+  const { antal, giltigTill, gemensamma, ordning } = svar.rum
   const traffar = valj(gemensamma)
-  const kvar = hem.filter((h) => !svepta.has(h.slug))
+  const kvar = blanda(hem, ordning).filter((h) => !svepta.has(h.slug))
   const rummet = (
     <div className="rum">
       <p>
@@ -196,7 +213,7 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
     return (
       <div className="sv">
         <div className="done">
-          <h1 ref={slutrubrik} tabIndex={-1}>
+          <h1 ref={rubrik} tabIndex={-1}>
             Du har sett alla hem
           </h1>
           {rummet}
@@ -214,14 +231,16 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
   return (
     <div className="sv tva">
       <div className="in">
-        <h1>Gillar du det här hemmet?</h1>
+        <h1 ref={rubrik} tabIndex={-1}>
+          Gillar du det här hemmet?
+        </h1>
         <p className="keys">Dra kortet, använd knapparna eller tryck på piltangenterna.</p>
         {rummet}
         <p className="antal">
           Du har svept {hem.length - kvar.length} av {hem.length} hem
           {traffar.length > 0 && (
             <>
-              . <a href="#gemensamma">Ni gillar båda {traffar.length}</a>
+              . <a href="#gemensamma">Ni gillar båda {traffar.length} hem</a>
             </>
           )}
         </p>
@@ -232,7 +251,8 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
           angra={angra}
           svep={(slug, d) => {
             svep(slug, d)
-            requestAnimationFrame(() => slutrubrik.current?.focus())
+            // Efter det sista hemmet försvinner knapparna.
+            if (kvar.length === 1) requestAnimationFrame(() => rubrik.current?.focus())
           }}
         />
       </div>

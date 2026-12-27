@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { TESTVERSION } from '@/lib/testversion.ts'
-import { ensam, useKonto, valkommen } from './minnet'
+import { ensam } from './ensam'
+import { useKonto, valkommen } from './minnet'
 import { useSajt } from './Sajt'
 
 /** Null när det gick bra, annars ett besked att visa. */

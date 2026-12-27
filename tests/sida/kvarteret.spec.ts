@@ -96,6 +96,8 @@ test('ljuset följer klockan i Täby och går att ändra med reglaget', async ({
   await expect(page.locator('.dygn')).toContainText('Klockan 22.50, natt')
 
   await page.getByRole('button', { name: 'Visa ljuset just nu' }).click()
+  // Knappen försvinner, så fokus går tillbaka till reglaget.
+  await expect(page.getByRole('slider', { name: 'Ljuset i kvarteret vid en annan tid' })).toBeFocused()
   await expect.poll(() => ljuset(page)).toBe('dag')
 })
 

@@ -38,7 +38,7 @@ export function Salja({ niva, dolda }: Niva & { dolda: Dolt[] }) {
                 <li key={h.id}>{beskrivDolt(h)}</li>
               ))}
             </ul>
-            <p>{dolda.length > MAX_DOLDA && `Och ${dolda.length - MAX_DOLDA} till. `}Säljarna har godkänt att de nämns här. Berätta vad du söker, så får du veta mer.</p>
+            <p>{dolda.length > MAX_DOLDA && `Och ${dolda.length - MAX_DOLDA} till. `}{dolda.length === 1 ? 'Säljaren har godkänt att det nämns här.' : 'Säljarna har godkänt att de nämns här.'} Berätta vad du söker, så får du veta mer.</p>
           </>
         ) : (
           <p>Skriv vad du letar efter, så vet Markus vad du väntar på när nya hem kommer in.</p>

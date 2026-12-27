@@ -289,12 +289,12 @@ function Rad({ bild, titel, nr, plan, children }: RadProps) {
           </button>
         )}
         {!bild.alt && <p className="fel">Visas inte på sidan än</p>}
-        {nr && plan && <Punkt bild={bild} plan={plan} nr={nr} />}
       </div>
       <div className="bknappar">
         {children}
         <SakerKnapp text="Ta bort" dolt={vilken.toLowerCase()} fraga="Tryck igen" gor={() => utfor({ gor: 'bildradera', id: bild.id }, { klart: 'Bilden är borttagen' })} />
       </div>
+      {nr && plan && <Punkt bild={bild} plan={plan} nr={nr} />}
     </>
   )
 }

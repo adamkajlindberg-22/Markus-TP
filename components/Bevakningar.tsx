@@ -25,9 +25,13 @@ export function Bevakningar() {
         ? 'Du har loggats ut. Logga in igen för att ändra.'
         : svar === 'fel'
           ? 'Det gick inte att ändra. Försök igen om en stund.'
-          : val.pa
-            ? 'Du får mejl när ett nytt hem passar'
-            : 'Du får inga fler mejl om det här',
+          : svar === 'fullt'
+            ? 'Du har redan 100 sparade sökningar. Ta bort en och försök igen.'
+            : !val.pa
+              ? 'Du får inga fler mejl om det här'
+              : konto?.utskick
+                ? 'Du får mejl när ett nytt hem passar'
+                : 'Sparat. Du får mejl när utskicken är i gång',
     )
   }
   const pa = (f: Filter) => konto?.bevakar.sokningar.some((x) => beskriv(x) === beskriv(f)) ?? false
@@ -40,6 +44,7 @@ export function Bevakningar() {
       {inne ? (
         <>
           <p>Välj vad du vill få mejl om. Mejlet kommer en stund efter att Markus har lagt ut hemmet, och du stänger av med ett klick.</p>
+          {!konto.utskick && <p className="note">Utskicken är inte i gång än. Ditt val sparas och gäller när de startar.</p>}
           <div className="bevakar">
             <label className="chk">
               <input type="checkbox" checked={konto.bevakar.smak} aria-disabled={andrar || undefined} onChange={(e) => satt({ smak: true, pa: e.target.checked })} />

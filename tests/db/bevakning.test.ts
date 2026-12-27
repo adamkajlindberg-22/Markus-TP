@@ -1,7 +1,7 @@
 import { after, before, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Client } from 'pg'
-import { avregistrera, bevakningar, sattBevakning, skickaBevakningar } from '../../lib/bevakning-sql.ts'
+import { Mejlfel, avregistrera, bevakningar, sattBevakning, skickaBevakningar } from '../../lib/bevakning-sql.ts'
 import type { Bevakningsbrev } from '../../lib/bevakning.ts'
 import { TOMT } from '../../lib/filter.ts'
 import { spara, uppgifter } from '../../lib/konto-sql.ts'
@@ -19,7 +19,7 @@ const skicka = async (till: string, brev: Bevakningsbrev) => void lada.push({ ti
 before(async () => {
   ;({ db, stang } = await tillfalligDatabas('bevakning'))
   await fyllMedHem(db)
-  await db.query("update listings set publicerad = now() - interval '10 days'")
+  await db.query("update listings set publicerad = now() - interval '10 days', forst_publicerad = now() - interval '10 days'")
 })
 after(() => stang?.())
 beforeEach(async () => {
@@ -43,6 +43,9 @@ const bevakar = async (id: string, filter = TABY_PARK) => {
   await sattBevakning(db, id, { filter, pa: true })
   await sedanIgar(id)
 }
+
+/** Som om sex timmar hade gått sedan senaste försöket att mejla. */
+const stundSenare = () => db.query("update profiles set bevakning_forsokt = bevakning_forsokt - interval '6 hours'")
 
 test('ett nytt hem ger exakt ett mejl till rätt person', async () => {
   await bevakar(EVA)
@@ -116,21 +119,113 @@ test('ett mejl som inte gick iväg skickas nästa gång, och stoppar inte de and
   }
   const svar = await skickaBevakningar(db, strular)
   assert.deepEqual([svar.skickade, svar.fel.length], [1, 1])
+  // Den som det gick fel för får vänta en stund innan nästa försök.
+  await skickaBevakningar(db, skicka)
+  assert.deepEqual(lada.map((x) => x.till), ['ali@example.test'])
+  await stundSenare()
   await skickaBevakningar(db, skicka)
   assert.deepEqual(lada.map((x) => x.till), ['ali@example.test', 'eva@example.test'])
 })
 
-test('två servrar samtidigt ger ändå bara ett mejl', async () => {
+test('adresser som aldrig fungerar stoppar inte mejlen till alla andra', async () => {
+  const trasiga = Array.from({ length: 4 }, (_, i) => `00000000-0000-4000-8000-0000000000${10 + i}`)
+  for (const id of trasiga) {
+    await db.query('insert into auth.users values ($1, $2, now())', [id, `trasig-${id.slice(-2)}@example.test`])
+    await db.query('insert into profiles (id) values ($1)', [id])
+    await bevakar(id)
+  }
+  await bevakar(EVA)
+  await bevakar(ALI)
+  await nyttHem('20 minutes')
+  const strular = async (till: string, brev: Bevakningsbrev) => {
+    if (till.startsWith('trasig')) throw new Error('adressen finns inte')
+    await skicka(till, brev)
+  }
+  for (let varv = 0; varv < 3; varv++) await skickaBevakningar(db, strular)
+  assert.deepEqual(lada.map((x) => x.till).sort(), ['ali@example.test', 'eva@example.test'])
+})
+
+test('ligger mejltjänsten nere avbryts omgången, och alla får mejlet när den är uppe igen', async () => {
+  await bevakar(EVA)
+  await bevakar(ALI)
+  await nyttHem('20 minutes')
+  let forsok = 0
+  const nere = async () => {
+    forsok++
+    throw new Mejlfel('tjansten', new Error('ingen kontakt'))
+  }
+  assert.equal((await skickaBevakningar(db, nere)).fel.length, 1)
+  assert.equal(forsok, 1)
+  await skickaBevakningar(db, skicka)
+  assert.deepEqual(lada.map((x) => x.till).sort(), ['ali@example.test', 'eva@example.test'])
+})
+
+test('ett mejl som kan ha kommit fram skickas aldrig en gång till', async () => {
+  await bevakar(EVA)
+  await nyttHem('20 minutes')
+  const utanKvitto = async (till: string, brev: Bevakningsbrev) => {
+    await skicka(till, brev)
+    throw new Mejlfel('oklart', new Error('servern svarade inte'))
+  }
+  for (let varv = 0; varv < 3; varv++) {
+    await skickaBevakningar(db, utanKvitto)
+    await stundSenare()
+  }
+  assert.equal(lada.length, 1)
+})
+
+test('hem som man redan har svept på mejlas inte som nya', async () => {
+  for (const hem of ['boulevarden-46', 'boulevarden-51', 'vintergaloppsgatan-41']) await spara(db, EVA, [{ t: 'svep', hem, d: 'y' }])
+  await sattBevakning(db, EVA, { smak: true, pa: true })
+  await db.query("update profiles set bevaka_smak_fran = now() - interval '1 day' where id = $1", [EVA])
+  await nyttHem('20 minutes')
+  await db.query("insert into listing_features (listing_id, egenskap, ordning) select id, 'Balkong', 1 from listings where slug = 'nytt'")
+  await spara(db, EVA, [{ t: 'svep', hem: 'nytt', d: 'n' }])
+  await skickaBevakningar(db, skicka)
+  assert.equal(lada.length, 0)
+})
+
+test('ett gammalt hem som döljs och visas igen är inte nytt', async () => {
+  await bevakar(EVA)
+  await db.query("update listings set publicerad = null where slug = 'boulevarden-46'")
+  await db.query("update listings set publicerad = now() - interval '16 minutes' where slug = 'boulevarden-46'")
+  await skickaBevakningar(db, skicka)
+  assert.equal(lada.length, 0)
+})
+
+test('en publicering som ångras inom en kvart räknas inte som den första', async () => {
+  await nyttHem('5 minutes')
+  await db.query("update listings set publicerad = null where slug = 'nytt'")
+  await bevakar(EVA)
+  await db.query("update listings set publicerad = now() - interval '16 minutes' where slug = 'nytt'")
+  await skickaBevakningar(db, skicka)
+  assert.equal(lada.length, 1)
+})
+
+test('går bevakningen inte att spara får man veta det', async () => {
+  await db.query("insert into saved_searches (user_id, filter) select $1, jsonb_build_object('q', n::text) from generate_series(1, 100) n", [EVA])
+  assert.equal(await sattBevakning(db, EVA, { filter: TABY_PARK, pa: true }), false)
+  assert.equal(await sattBevakning(db, ALI, { filter: TABY_PARK, pa: true }), true)
+})
+
+test('två servrar samtidigt ger ändå bara ett mejl', async (t) => {
   await bevakar(EVA)
   await nyttHem('20 minutes')
   const annan = await nyKoppling(db)
+  t.after(() => annan.end())
   const langsam = async (till: string, brev: Bevakningsbrev) => {
     await new Promise((r) => setTimeout(r, 100))
     await skicka(till, brev)
   }
   await Promise.all([skickaBevakningar(db, langsam), skickaBevakningar(annan, langsam)])
-  await annan.end()
   assert.equal(lada.length, 1)
+  // Hinner den ena bli klar mitt i den andras fråga ska det inte heller bli något fel.
+  for (let i = 0; i < 40; i++) {
+    await db.query('delete from watch_mails')
+    lada = []
+    const svar = await Promise.all([skickaBevakningar(db, skicka), skickaBevakningar(annan, skicka)])
+    assert.deepEqual([lada.length, svar.flatMap((s) => s.fel)], [1, []])
+  }
 })
 
 test('en adress som inte är bekräftad får inga mejl', async () => {

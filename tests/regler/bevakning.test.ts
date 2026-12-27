@@ -47,6 +47,14 @@ test('mejlet säger vilket hem, varför och hur man stänger av', () => {
   assert.equal(b.avregistrera, 'https://sidan.test/api/avregistrera?n=nyckeln')
 })
 
+test('bilden i mejlet går genom bildtjänsten, så att program som inte visar webp får jpeg', () => {
+  const h = hem('boulevarden-51')
+  const { html } = bevakningsbrev([{ hem: h, varfor: [] }], 'https://sidan.test', 'nyckeln')
+  const adress = new URL(/<img src="([^"]+)"/.exec(html)![1]!.replaceAll('&amp;', '&'))
+  assert.equal(adress.origin + adress.pathname, 'https://sidan.test/_next/image')
+  assert.equal(adress.searchParams.get('url'), h.bild!.fil)
+})
+
 test('flera hem samlas i ett mejl', () => {
   const b = bevakningsbrev(
     ['boulevarden-51', 'boulevarden-46'].map((s) => ({ hem: hem(s), varfor: ['x'] })),

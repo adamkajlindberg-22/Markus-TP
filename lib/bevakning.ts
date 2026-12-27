@@ -32,6 +32,9 @@ export type Bevakningsbrev = { amne: string; text: string; html: string; /** Adr
 
 const saker = (s: string) => s.replace(/[&<>"]/g, (x) => `&#${x.charCodeAt(0)};`)
 
+/** Bilden i en storlek som passar mejl. Bildtjänsten lämnar ut jpeg till program som inte visar webp. */
+const mejlbild = (fil: string, sajt: string) => `${sajt}/_next/image?${new URLSearchParams({ url: fil, w: '1080', q: '82' })}`
+
 export function bevakningsbrev(traffar: Traff[], sajt: string, nyckel: string): Bevakningsbrev {
   const lank = `${sajt}/avregistrera?n=${nyckel}`
   const forst = traffar[0]!.hem
@@ -48,7 +51,7 @@ export function bevakningsbrev(traffar: Traff[], sajt: string, nyckel: string): 
 ${traffar
   .map(({ hem: h, varfor }) => {
     const adress = `${sajt}/hem/${h.slug}`
-    const bild = h.bild && `<a href="${adress}"><img src="${saker(new URL(h.bild.fil, sajt).href)}" alt="${saker(h.bild.alt)}" width="512" style="display:block;width:100%;height:auto;border-radius:4px"></a>`
+    const bild = h.bild && `<a href="${adress}"><img src="${saker(mejlbild(h.bild.fil, sajt))}" alt="${saker(h.bild.alt)}" width="512" style="display:block;width:100%;height:auto;border-radius:4px"></a>`
     return `<div style="margin-bottom:36px">${bild ?? ''}
 <h1 style="font:400 28px/1.15 Georgia,serif;margin:18px 0 6px">${saker(namn(h))}</h1>
 <p style="margin:0 0 12px;color:#6b5a61">${saker(undertext(h))}. ${saker(pris(h))}.</p>

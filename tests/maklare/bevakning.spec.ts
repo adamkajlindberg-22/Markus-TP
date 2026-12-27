@@ -40,6 +40,17 @@ test('ett nytt hem ger exakt ett mejl till rätt person, och ett klick stänger 
   const telefon = await v.besokare()
   await ga(telefon, lank.pathname + lank.search)
   await expect(telefon.locator('h1')).toHaveText('Du får inga fler mejl om nya hem')
+  // I den webbläsare där Eva är inloggad visar Mitt konto rätt direkt, även om servern är långsam.
+  await eva.route('**/api/avregistrera?*', async (r) => {
+    await new Promise((klart) => setTimeout(klart, 500))
+    await r.continue()
+  })
+  await v.db.query("update saved_searches set bevakning = true, bevakad_fran = now() where filter->>'q' = $1 and user_id = (select id from auth.users where email = $2)", [h.titel, evas])
+  await ga(eva, lank.pathname + lank.search)
+  await expect(eva.locator('h1')).toHaveText('Du får inga fler mejl om nya hem')
+  await synkat(eva)
+  await eva.getByRole('main').getByRole('link', { name: 'Mitt konto' }).click()
+  await expect(eva.getByRole('checkbox', { name: new RegExp(h.titel) })).not.toBeChecked()
   await eva.reload()
   await expect(eva.getByRole('checkbox', { name: new RegExp(h.titel) })).not.toBeChecked()
 
