@@ -1,0 +1,6 @@
+:HL["/Markus-TP/_next/static/chunks/0y80fpbnyp2du.css","style"]
+:HL["/Markus-TP/_next/static/media/hanken_grotesk-s.p.0jik3mrytps_8.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Markus-TP/_next/static/media/hedvig_letters_serif-s.p.1-whtfhig5elm.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"svep","h":64,"c":"$Q2"}]]
+0:{"b":"-w5oypXgNYdrc_erg1WAN","t":{"t":{"s":"","h":16,"c":"$Q1"}}}

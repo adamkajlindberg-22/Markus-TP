@@ -1,0 +1,29 @@
+2:"$Sreact.fragment"
+3:"/Markus-TP/_next/static/chunks/12zzghlqdi8c5.js"
+4:I[39756,["$3"],"default"]
+5:I[37457,["$3"],"default"]
+a:"/Markus-TP/_next/static/chunks/1tzax11lncc9o.js"
+b:"/Markus-TP/_next/static/chunks/3vfyp4--fbkg0.js"
+c:"/Markus-TP/_next/static/chunks/3jgo_4bai2sxl.js"
+d:I[92601,["$a","$b","$c"],"MejlKnapp"]
+e:I[74805,["$a","$b","$c"],"Omdomen"]
+f:I[97367,["$3"],"OutletBoundary"]
+10:"$Sreact.suspense"
+13:"ViewportBoundary"
+14:I[97367,["$3"],"$13"]
+15:"MetadataBoundary"
+16:I[97367,["$3"],"$15"]
+17:I[27201,["$3"],"IconMark"]
+7:X
+7:C
+8:X
+9:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$2","c",{"children":[[["$","section",null,{"className":"sec two","id":"salja","children":[["$","div",null,{"children":[["$","h1",null,{"children":"Fundera på att sälja?"}],["$","p",null,{"className":"lead","children":"Värderingen är kostnadsfri. Välj en tid i Markus kalender, eller berätta om hemmet först så återkommer han till dig."}],["$","div",null,{"className":"row","children":[["$","a",null,{"className":"btn","target":"_blank","rel":"noopener","href":"https://bookings.cloud.microsoft/book/Vrderingmedmklaren1@maklarringen.se/s/gogd5qUvvUqkLIMGnh3rAg2?ismsaljsauthenabled","children":"Boka värdering"}],["$","$Ld",null,{"sort":"sell","linje":true,"children":"Berätta om ditt hem"}]]}]]}],["$","div",null,{"className":"und","style":{"marginTop":0},"children":[["$","h2",null,{"children":"22 hem i Täby Park som inte annonseras"}],["$","p",null,{"children":"Markus har fler hem än de du ser här, som ännu inte ligger ute öppet. Berätta vad du söker så kan han matcha dig med dem."}],["$","$Ld",null,{"sort":"wish","linje":true,"children":"Beskriv vad du söker"}]]}]]}],["$","$Le",null,{}]],[["$","script","script-0",{"src":"/Markus-TP/_next/static/chunks/3jgo_4bai2sxl.js","async":true}]],["$","$Lf",null,{"children":["$","$10",null,{"name":"Next.MetadataOutlet","children":"$@11"}]}]]}],"p":"$@12","v":null,"s":"$8"}}]]
+1:[["children",{"s":"salja","h":64,"d":{"r":["$","$2","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","template":["$","$L5",null,{}]}]]}],"p":"$@6","v":"$7","s":"$8"},"c":"$Q9"}]]
+0:{"t":{"t":{"s":"","h":16,"c":"$Q1"},"h":{"r":["$","$2","h",{"children":[null,["$","$L14",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#5b1a2e"}]]}],["$","$L16",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$10",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Sälja hem i Täby | Markus Lindhé"}],["$","meta","1",{"name":"description","content":"Boka en kostnadsfri värdering med Markus Lindhé på Mäklarringen Täby, eller berätta om ditt hem först."}],["$","meta","2",{"name":"robots","content":"noindex, nofollow"}],["$","link","3",{"rel":"canonical","href":"https://adamkajlindberg-22.github.io/Markus-TP/salja/"}],["$","meta","4",{"name":"format-detection","content":"telephone=no"}],["$","meta","5",{"property":"og:title","content":"Sälja hem i Täby | Markus Lindhé"}],["$","meta","6",{"property":"og:description","content":"Boka en kostnadsfri värdering med Markus Lindhé på Mäklarringen Täby, eller berätta om ditt hem först."}],["$","meta","7",{"property":"og:site_name","content":"Markus Lindhé"}],["$","meta","8",{"property":"og:locale","content":"sv_SE"}],["$","meta","9",{"property":"og:image","content":"https://adamkajlindberg-22.github.io/Markus-TP/opengraph-image.png?3d170f5c11a77d97"}],["$","meta","10",{"property":"og:image:type","content":"image/png"}],["$","meta","11",{"property":"og:image:width","content":"1200"}],["$","meta","12",{"property":"og:image:height","content":"630"}],["$","meta","13",{"property":"og:image:alt","content":"Hitta hem i Täby med någon som växt upp här. Markus Lindhé, Mäklarringen Täby."}],["$","meta","14",{"property":"og:type","content":"website"}],["$","meta","15",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","16",{"name":"twitter:title","content":"Sälja hem i Täby | Markus Lindhé"}],["$","meta","17",{"name":"twitter:description","content":"Boka en kostnadsfri värdering med Markus Lindhé på Mäklarringen Täby, eller berätta om ditt hem först."}],["$","meta","18",{"name":"twitter:image","content":"https://adamkajlindberg-22.github.io/Markus-TP/opengraph-image.png?3d170f5c11a77d97"}],["$","meta","19",{"name":"twitter:image:alt","content":"Hitta hem i Täby med någon som växt upp här. Markus Lindhé, Mäklarringen Täby."}],["$","meta","20",{"name":"twitter:image:type","content":"image/png"}],["$","meta","21",{"name":"twitter:image:width","content":"1200"}],["$","meta","22",{"name":"twitter:image:height","content":"630"}],["$","link","23",{"rel":"icon","href":"/Markus-TP/icon.svg?icon.1e4gkfp50fmwa.svg","sizes":"any","type":"image/svg+xml"}],["$","$L17","24",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@18","v":null,"s":"$8"}},"u":"$@19","b":"-w5oypXgNYdrc_erg1WAN"}
+11:null
+19:true
+8:300
+8:C
+6:"$undefined"
+18:"$undefined"
+12:"$undefined"
