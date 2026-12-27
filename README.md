@@ -3,8 +3,9 @@
 Webbplats för fastighetsmäklare Markus Lindhé på Mäklarringen Täby. Den bygger vidare på en
 statisk prototyp, som är facit för utseende, texter och beteende.
 
-Klart hittills är **etapp 1** (samma sida på riktig grund) och **etapp 2** (konton, sparat på alla
-enheter och formulär som går till Markus). Allt körs än så länge på den egna datorn. Inget riktigt
+Klart hittills är **etapp 1** (samma sida på riktig grund), **etapp 2** (konton, sparat på alla
+enheter och formulär som går till Markus) och **etapp 3** (Markus egen vy på `/admin` och hämtning av
+hem från Mäklarringen). Allt körs än så länge på den egna datorn. Inget riktigt
 Supabase-projekt och ingen riktig mejltjänst är kopplad.
 
 ## Kom igång
@@ -15,7 +16,7 @@ Du behöver Node 22.18 eller senare och Postgres 15 eller senare.
 npm install
 cp .env.example .env
 npm run db:lokal       # startar en egen databas i .lokal-db/
-npm run konto:lokal    # startar inloggningen och en testinkorg i .lokal-konto/
+npm run konto:lokal    # startar inloggning, bildlagring och en testinkorg i .lokal-konto/
 npm run db:migrera     # skapar tabellerna
 npm run db:importera   # läser in hemmen och husen på kartan
 npm run dev            # öppna http://localhost:3000
@@ -25,15 +26,46 @@ Alla mejl hamnar i testinkorgen på http://127.0.0.1:54324. Inget lämnar datorn
 
 Stoppa med `npm run konto:stopp` och `npm run db:stopp`.
 
-`konto:lokal` hämtar Supabases inloggningstjänst och är gjort för Linux. På Mac och Windows kan
+`konto:lokal` hämtar Supabases inloggningstjänst och bildlagring och är gjort för Linux. På Mac och Windows kan
 `npx supabase start` ersätta både `db:lokal` och `konto:lokal`. Det kräver Docker och är inte provat
 än. Byt då värdena i `.env` mot dem som kommandot skriver ut.
 
-## Ändra ett hem
+## Mäklarens vy
 
-Hemmen ligger i `data/hem.json` och husen på kartan i `data/hus.json`. Ändra filen och kör
-`npm run db:importera` igen. Importen kan köras hur många gånger som helst utan dubbletter, och går
-något fel ändras ingenting. Sidan visar nya uppgifter inom ungefär fem minuter.
+Logga in på sidan en gång med adressen som ska få rollen, och kör sedan:
+
+```bash
+npm run maklare -- ge namn@example.se
+```
+
+`ta-bort` i stället för `ge` tar tillbaka rollen. Öppna `/admin`. Där går det att lägga till, ändra, förhandsgranska och publicera hem, ordna bilder,
+sätta visningstider och följa upp anmälningar. Alla andra får svaret att sidan inte finns.
+
+## Hämta hem från Mäklarringen
+
+```bash
+npm run hem:hamta
+```
+
+Hemmen läses från Markus egen sida på maklarringen.se. Knappen "Hämta nu" i `/admin` gör samma sak, och
+med `HAMTA_HEM=ja` gör servern det själv var sjätte timme. Reglerna finns i `lib/hamtning.ts`:
+
+- Allt läses och kontrolleras innan något ändras. Går något fel ligger de senaste uppgifterna kvar, och
+  Markus får en varning i `/admin` och ett mejl.
+- Nya hem blir utkast. Ett foto syns först när Markus har valt rum.
+- Det Markus själv har ändrat skrivs inte över. "Följ Mäklarringen igen" lämnar tillbaka ett fält.
+- Ett hem raderas aldrig. Saknas det hos Mäklarringen får Markus en fråga.
+- Den första hämtningen rör inte de texter och bilder som redan finns på sidan.
+
+Sidorna läses av `lib/maklarringen.ts`. Bygger Mäklarringen om sin sida stoppas hämtningen med ett
+tydligt besked, och den filen behöver ändras. I Mäklarringens sidor följer namn på visningsbesökare med.
+De läses aldrig ut, och sidorna får inte sparas som testfiler.
+
+## Startuppgifterna
+
+Den nya databasen fylls från `data/hem.json` och `data/hus.json` med `npm run db:importera`. Den kan
+köras hur många gånger som helst utan dubbletter, och går något fel ändras ingenting. Hem som har
+hämtats senare än filen och fält som Markus har ändrat lämnas orörda.
 
 Hitta aldrig på en uppgift. Saknas den, lämna fältet som `null`, så utelämnas den eller visas som
 "Ej angivet".
@@ -45,7 +77,7 @@ npm run typkontroll
 npm run test:regler    # kalkyl, smak, matchning, filter, sammanslagning, formulär
 npm run test:db        # behörighet, konton, anmälningar och import, i tillfälliga databaser
 npm run build          # sidtesterna körs mot den byggda sidan
-npm run test:sida      # alla flöden i 360, 390 och 1440 px, och tillgänglighet
+npm run test:sida      # alla flöden i 360, 390 och 1440 px, mäklarens vy och tillgänglighet
 ```
 
 Sidtesterna behöver databasen och `npm run konto:lokal`. De skapar testkonton och testanmälningar i
@@ -60,7 +92,8 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 | --- | --- |
 | `app/` | Sidorna, stilmallen och typsnitten |
 | `components/` | Delarna som sidorna byggs av |
-| `app/api/` | Inloggning, konto och anmälningar |
+| `app/admin/` | Mäklarens vy |
+| `app/api/` | Inloggning, konto, anmälningar och mäklarens ändringar |
 | `lib/` | Reglerna: kalkyl, smak, matchning, filter, konto, anmälningar |
 | `data/` | Hemmen och husen som läses in i databasen |
 | `supabase/migrations/` | Databasens tabeller och behörighet |
@@ -84,8 +117,11 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   (`lib/bevaka.ts`), och `npm run anmalningar:skicka` gör det för hand.
 - **Skräppost.** Ett dolt fält stoppar robotar. Dessutom finns gränser per timme: tio anmälningar per
   avsändare, fem inloggningsmejl per adress och tio försök per kod.
-- **Rollen agent**, som får läsa anmälningar, sätts för hand i databasen och går inte att ändra från
-  sidan: `update profiles set roll = 'agent' where id = ...`
+- **Rollen agent** delas bara ut med `npm run maklare` och går inte att ändra från sidan. Mäklarens vy
+  skyddas två gånger: i koden (`lib/vakt.ts`) och av databasens och bildlagringens egna regler.
+- **Bilder** som Markus väljer förminskas i telefonen och ritas om på servern (`lib/forminska.ts`), så
+  att uppgifter om plats och tid aldrig följer med. De ligger i Supabases bildlagring och visas via
+  `/bilder/egna/`.
 - **Gamla länkar** som `/#hem-boulevarden-51` leder till `/hem/boulevarden-51`.
 
 ## Inför lansering
@@ -99,6 +135,10 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   särskilt att radera ett konto, eftersom det tar bort en rad i Supabases egen tabell `auth.users`.
 - **Nätadresser.** Gränserna för antal försök läser `x-forwarded-for`. Driftmiljön måste skriva över
   det värdet, annars kan avsändaren hitta på det.
+- **Hämtningen.** Mäklarringen behöver godkänna att hemmen hämtas till en egen sida. Servern måste nå
+  `www.maklarringen.se` och `api.maklarringen.se`. Sätt sedan `HAMTA_HEM=ja`. Stänger driftmiljön av
+  servern när ingen besöker sidan måste den köra `npm run hem:hamta` regelbundet i stället. Då syns
+  ändringarna inom fem minuter.
 - **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja. Stänger
   driftmiljön av servern när ingen besöker sidan måste den köra `npm run anmalningar:skicka`
   regelbundet, annars kan en försenad anmälan bli liggande.
@@ -109,4 +149,4 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 - Startbilden och bilden till "Högst upp i Täby Park" är AI-bearbetade efter ett foto av
   Wafflelover2025 på Wikimedia Commons, CC BY-SA 4.0. Källan måste stå kvar så länge bilderna används.
   Byt dem mot riktiga foton före lansering.
-- Markus behöver bekräfta att han har 22 hem som inte annonseras, annars ska texten bort.
+- Markus behöver bekräfta uppgiften om 22 hem som inte annonseras, annars ska texten bort.

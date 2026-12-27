@@ -129,7 +129,7 @@ test('ett hem från Mäklarringen: egna ändringar märks ut och går att lämna
 
 test('ett hem som saknas hos Mäklarringen ligger kvar tills mäklaren svarar', async ({ page, v }) => {
   const h = await v.nyttHem()
-  await v.db.query('update listings set kall_id = $2, saknas_sedan = now() where id = $1', [h.id, `test-${h.id}`])
+  await v.db.query('update listings set kall_id = $2, saknas_sedan = now(), publicerad = now() where id = $1', [h.id, `test-${h.id}`])
   await ga(page, '/admin')
   const fraga = page.getByRole('region', { name: `${h.titel} saknas hos Mäklarringen` })
   await expect(fraga).toBeVisible()

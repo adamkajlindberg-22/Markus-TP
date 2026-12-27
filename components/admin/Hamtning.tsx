@@ -41,7 +41,7 @@ export function Hamtning({ hamtning: h, senastLyckad }: { hamtning: Data | null;
       <div role="status">
         {pagar ? (
           <p>
-            <b>Hämtar hemmen från Mäklarringen.</b> Det tar någon minut. Du kan fortsätta under tiden.
+            <b>Hämtar hemmen från Mäklarringen.</b> Det tar oftast mindre än en minut. Du kan fortsätta under tiden.
           </p>
         ) : h?.fel ? (
           <p>
