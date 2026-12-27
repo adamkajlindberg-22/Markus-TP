@@ -20,11 +20,13 @@
     "konto:stopp": "node scripts/lokal-konto.ts stop",
     "hem:hamta": "node --conditions=react-server scripts/hamta-hem.ts",
     "maklare": "node scripts/maklare.ts",
+    "testversion": "node scripts/testversion.ts",
     "anmalningar:skicka": "node scripts/skicka-anmalningar.ts",
     "test": "npm run test:regler && npm run test:db && npm run test:sida",
     "test:regler": "node --test \"tests/regler/*.test.ts\"",
     "test:db": "node --test \"tests/db/*.test.ts\"",
-    "test:sida": "playwright test --trace off"
+    "test:sida": "playwright test --trace off",
+    "test:testversion": "playwright test --config playwright.testversion.config.ts --trace off"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

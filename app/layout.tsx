@@ -4,9 +4,11 @@ import type { ReactNode } from 'react'
 import { Fot } from '@/components/Fot'
 import { Huvud, InteISvep } from '@/components/Huvud'
 import { SajtProvider } from '@/components/Sajt'
+import { Testrad } from '@/components/Testrad'
 import { allaHem, senastSynkad } from '@/lib/hem-data.ts'
 import { tillKort } from '@/lib/kort.ts'
 import { INDEXERA, SAJT_URL } from '@/lib/sajt.ts'
+import { TESTVERSION } from '@/lib/testversion.ts'
 import './globals.css'
 
 const hedvig = localFont({ src: './typsnitt/hedvig-letters-serif.woff2', weight: '400', variable: '--font-hedvig' })
@@ -32,6 +34,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <a className="sr hoppa" href="#innehall">
           Hoppa till innehållet
         </a>
+        {TESTVERSION && <Testrad />}
         <SajtProvider hem={hem.map(tillKort)}>
           <Huvud />
           <main id="innehall" tabIndex={-1}>

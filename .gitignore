@@ -5,6 +5,8 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+.testversion/
+/testversion/
 .lokal-db/
 .lokal-konto/
 test-results/

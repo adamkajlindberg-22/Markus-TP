@@ -1,6 +1,11 @@
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
+import { Suspense } from 'react'
 import { Hemlista } from '@/components/Hemlista'
+import { Rutnat } from '@/components/Kort'
+import { hemTillSalu } from '@/lib/hem-data.ts'
+import { tillKort } from '@/lib/kort.ts'
+import { TESTVERSION } from '@/lib/testversion.ts'
 
 export const metadata: Metadata = {
   title: 'Hem till salu i Täby',
@@ -10,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function AllaHem() {
   // Filtren ligger i adressen, så listan ritas för varje besök. Då stämmer den redan innan sidan har vaknat.
-  await connection()
+  if (!TESTVERSION) await connection()
   return (
     <section className="sec">
       <div className="head">
@@ -19,7 +24,13 @@ export default async function AllaHem() {
           Tidigt ute lönar sig. De flesta hemmen här är på väg ut till försäljning, så hör av dig innan visningen är satt.
         </p>
       </div>
-      <Hemlista />
+      {TESTVERSION ? (
+        <Suspense fallback={<Rutnat hem={(await hemTillSalu()).map(tillKort)} niva={2} direkt={2} />}>
+          <Hemlista />
+        </Suspense>
+      ) : (
+        <Hemlista />
+      )}
     </section>
   )
 }

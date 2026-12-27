@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { lasAnmalan, MAX_MEDDELANDE, type Falt, type Falttext } from '@/lib/anmalan.ts'
 import { INTEGRITETSPOLICY, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { mejllank, type Utkast } from '@/lib/mejl.ts'
+import { TESTVERSION } from '@/lib/testversion.ts'
 import { kommande, stor, tid } from '@/lib/tid.ts'
 import { Ikon } from './Ikon'
 import { useKonto, useMinne } from './minnet'
@@ -64,6 +65,10 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
     const data = { id, rattar, typ: utkast.typ, hem: utkast.hem, ...falt }
     const last = lasAnmalan(data)
     if ('fel' in last) return visaFel(last.fel)
+    if (TESTVERSION) {
+      paborjade.delete(nyckel)
+      return setLage({ sort: 'tack', mejlad: false })
+    }
     setLage({ sort: 'skickar' })
     try {
       const svar = await fetch('/api/anmalan', {
@@ -118,7 +123,12 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
             <h2 id="anmalningsrubrik" ref={tack} tabIndex={-1}>
               Tack, {falt.namn.trim().split(' ')[0]}
             </h2>
-            {lage.mejlad ? (
+            {TESTVERSION ? (
+              <p>
+                Inget har skickats eller sparats, eftersom det här är en testversion. På den färdiga sidan får Markus ditt
+                meddelande nu.
+              </p>
+            ) : lage.mejlad ? (
               <p>Ditt meddelande är skickat till Markus.</p>
             ) : (
               <p>
@@ -128,7 +138,8 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
             )}
             {vald && <p>Du har valt visningen {tid(vald)}. Markus hör av sig och bekräftar.</p>}
             <p style={{ margin: '10px 0 24px' }}>
-              Svaret kommer till {[falt.epost.trim(), falt.telefon.trim()].filter(Boolean).join(' eller ')}.
+              {TESTVERSION ? 'Svaret skulle ha kommit' : 'Svaret kommer'} till{' '}
+              {[falt.epost.trim(), falt.telefon.trim()].filter(Boolean).join(' eller ')}.
             </p>
             <button type="button" className="btn" onClick={() => ruta.current?.close()}>
               Stäng
@@ -139,6 +150,11 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
             <div className="full">
               <h2 id="anmalningsrubrik">{utkast.rubrik}</h2>
               <p>Fyll i din mejladress eller ditt telefonnummer, så att Markus kan svara.</p>
+              {TESTVERSION && (
+                <p>
+                  <b>Testversionen skickar inget.</b> Du kan fylla i vad som helst.
+                </p>
+              )}
             </div>
             {visningar.length > 0 && (
               <label className="fld full">

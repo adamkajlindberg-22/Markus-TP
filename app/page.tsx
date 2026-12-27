@@ -8,6 +8,7 @@ import { Rutnat } from '@/components/Kort'
 import { Kvarteret } from '@/components/Kvarteret'
 import { hemTillSalu, allaHus } from '@/lib/hem-data.ts'
 import { tillKort } from '@/lib/kort.ts'
+import { BAS } from '@/lib/testversion.ts'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
 
@@ -52,7 +53,7 @@ export default async function Startsida() {
             {/* Stående mobiler visar bara mitten av bilden. Beskärningen ger samma utsnitt på halva storleken. */}
             <source
               media="(max-width: 760px) and (max-aspect-ratio: 7/10)"
-              srcSet="/bilder/taby-park-skymning-mobil.webp"
+              srcSet={`${BAS}/bilder/taby-park-skymning-mobil.webp`}
               width={619}
               height={619}
             />

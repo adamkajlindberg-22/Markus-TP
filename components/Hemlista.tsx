@@ -28,7 +28,7 @@ export function Hemlista() {
     setFilter(nytt)
     const fraga = tillUrl(nytt)
     try {
-      history.replaceState(null, '', fraga ? `/hem?${fraga}` : '/hem')
+      history.replaceState(null, '', fraga ? `?${fraga}` : location.pathname)
     } catch {
       // Safari tillåter ett begränsat antal ändringar i minuten. Listan stämmer ändå.
     }
@@ -119,7 +119,7 @@ export function Hemlista() {
       {traffar.length ? (
         <div
           onClickCapture={() => {
-            listplats.adress = location.pathname + location.search
+            listplats.adress = `/hem${location.search}`
             listplats.y = scrollY
           }}
         >

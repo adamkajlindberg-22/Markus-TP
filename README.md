@@ -69,6 +69,16 @@ Sidorna läses av `lib/maklarringen.ts`. Bygger Mäklarringen om sin sida stoppa
 tydligt besked, och den filen behöver ändras. Bara det sidan behöver läses ut. Spara inte Mäklarringens
 sidor som testfiler, utan skriv egna exempel.
 
+## Testversionen på GitHub Pages
+
+`npm run testversion` bygger en kopia av besökarens sida till mappen `testversion/`, och `npm run test:testversion`
+provar den. Kopian klarar sig utan server, så där går det inte att logga in eller skicka formulär, och `/admin`
+finns inte med. Varje sida är märkt "Testversion" och ber sökmotorerna att inte ta med den. Hemmen kommer från
+`data/hem.json`, aldrig från den lokala databasen. Databasen måste vara igång när kopian byggs.
+
+Sidan hamnar på `https://adamkajlindberg-22.github.io/Markus-TP/`. Ska den ligga någon annanstans anges adressen
+sist: `npm run testversion -- https://exempel.se/mapp`.
+
 ## Startuppgifterna
 
 Den nya databasen fylls från `data/hem.json` och `data/hus.json` med `npm run db:importera`. Den kan

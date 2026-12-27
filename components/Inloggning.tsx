@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { TESTVERSION } from '@/lib/testversion.ts'
 import { ensam, useKonto, valkommen } from './minnet'
 import { useSajt } from './Sajt'
 
@@ -80,6 +81,21 @@ export function LoggaIn() {
       <div className="pg smal">
         <h1>Logga in</h1>
         <p>Du är redan inloggad{konto.epost && ` som ${konto.epost}`}.</p>
+        <Link className="btn" href="/konto">
+          Gå till Mitt konto
+        </Link>
+      </div>
+    )
+  }
+
+  if (TESTVERSION) {
+    return (
+      <div className="pg smal">
+        <h1>Logga in</h1>
+        <p>
+          Det går inte att logga in i testversionen. Det du sparar ligger kvar i den här webbläsaren, så du kan prova
+          resten av sidan ändå.
+        </p>
         <Link className="btn" href="/konto">
           Gå till Mitt konto
         </Link>

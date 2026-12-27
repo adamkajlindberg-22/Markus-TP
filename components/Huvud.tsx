@@ -14,8 +14,11 @@ const HUVUDMENY = [
   ['/om', 'Om Markus'],
 ] as const
 
+/** I testversionen slutar adresserna med ett snedstreck. */
+const useAdress = () => usePathname().replace(/(.)\/$/, '$1')
+
 export function Huvud() {
-  const adress = usePathname()
+  const adress = useAdress()
   const { valj } = useSajt()
   const minne = useMinne()
   const antal = valj(minne.saved).length
@@ -67,4 +70,4 @@ export function Huvud() {
 }
 
 /** Svepet fyller hela skärmen, så där visas ingen sidfot. */
-export const InteISvep = ({ children }: { children: ReactNode }) => (usePathname() === '/svep' ? null : children)
+export const InteISvep = ({ children }: { children: ReactNode }) => (useAdress() === '/svep' ? null : children)

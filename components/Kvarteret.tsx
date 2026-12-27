@@ -1,11 +1,19 @@
 'use client'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { namn } from '@/lib/format.ts'
 import { KARTA, KARTANS_OMRADE, husPaKartan, nalNamn, nalText, rubrikForHus, utanHus, utanforOmradet } from '@/lib/kvarter.ts'
+import { BAS } from '@/lib/testversion.ts'
 import type { Hus } from '@/lib/typer.ts'
 import { Mini } from './Kort'
 import { useSajt } from './Sajt'
+
+/** I testversionen läses det valda hemmet i webbläsaren, eftersom ingen server ser adressen. */
+export function KvarteretUrAdressen({ hus }: { hus: Hus[] }) {
+  const start = useSearchParams().get('hem') ?? undefined
+  return <Kvarteret key={start} hus={hus} niva={1} start={start} />
+}
 
 /** Kartan i skymning. `start` är hemmet vars hus ska vara valt från början. */
 export function Kvarteret({ hus, niva, start }: { hus: Hus[]; niva: 1 | 2; start?: string }) {
@@ -39,7 +47,7 @@ export function Kvarteret({ hus, niva, start }: { hus: Hus[]; niva: 1 | 2; start
       <div className="kvb">
         <div className="mapw" ref={ram} tabIndex={0} role="group" aria-label={`Karta över ${KARTANS_OMRADE}`}>
           <div className="map">
-            <img src="/bilder/kvarteret.svg" alt="" width={KARTA.bredd} height={KARTA.hojd} loading={niva === 1 ? 'eager' : 'lazy'} />
+            <img src={`${BAS}/bilder/kvarteret.svg`} alt="" width={KARTA.bredd} height={KARTA.hojd} loading={niva === 1 ? 'eager' : 'lazy'} />
             <svg viewBox={`0 0 ${KARTA.bredd} ${KARTA.hojd}`} aria-hidden="true">
               <g transform={`translate(${-KARTA.x} ${-KARTA.y})`}>
                 {lysande.map((b) => (
