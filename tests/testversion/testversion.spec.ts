@@ -20,7 +20,7 @@ const oppna = async (page: Page, sida: string) => {
   await page.goto(sida, { waitUntil: 'networkidle' })
 }
 
-const SIDOR = ['', 'hem/', 'hem/stationsvagen-12/', 'hem/boulevarden-46/skriv-ut/', 'kvarteret/', 'svep/', 'sparat/', 'konto/', 'logga-in/', 'salja/', 'om/']
+const SIDOR = ['', 'hem/', 'hem/stationsvagen-12/', 'hem/boulevarden-46/skriv-ut/', 'kvarteret/', 'svep/', 'sparat/', 'konto/', 'logga-in/', 'salja/', 'om/', 'integritet/']
 
 for (const sida of SIDOR) {
   test(`/${sida} öppnas direkt, är märkt som testversion och syns inte i sökmotorer`, async ({ page }) => {

@@ -23,11 +23,11 @@ export default async function Besokssida() {
         <>
           <p>
             Hemmen har öppnats {heltal(summa)} {summa === 1 ? 'gång' : 'gånger'} de senaste 30 dagarna. Räkningen började{' '}
-            {kortdag(sedan)}.
+            {kortdag(sedan).replace(' ', '\u00a0')}.
           </p>
           <Besoksdiagram dagar={dagar} />
           <details>
-            <summary>Visa dagarna i en tabell</summary>
+            <summary className="link">Visa dagarna i en tabell</summary>
             <table className="siffror">
               <caption className="sr">Besök per dag</caption>
               <thead>
