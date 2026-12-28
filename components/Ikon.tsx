@@ -27,6 +27,11 @@ const IKONER = {
   upp: <path d="m5 14.5 7-7 7 7" />,
   ned: <path d="m5 9.5 7 7 7-7" />,
   grepp: <path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" strokeWidth="2.6" />,
+  stor: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  dela: <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V20.5h14v-8" />,
+  skriv: <path d="M7 8V3.5h10V8M7 17H4V8h16v9h-3M7 13.5h10v7H7Z" />,
+  spela: <path d="M7 4.5v15l12-7.5Z" />,
+  paus: <path d="M8 5v14M16 5v14" />,
   undo: <path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9" />,
 }
 

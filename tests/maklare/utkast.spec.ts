@@ -171,7 +171,7 @@ test.describe('när svaret till besökaren försvinner', () => {
     await v.api({ gor: 'publicera', id: h.id, pa: true })
     const eva = await v.besokare()
     await ga(eva, `/hem/${h.slug}`)
-    await eva.getByRole('button', { name: 'Boka visning' }).click()
+    await eva.locator('.box').getByRole('button', { name: 'Boka visning' }).click()
     const ruta = eva.getByRole('dialog')
     await ruta.getByLabel('Namn').fill('Eva')
     await ruta.getByLabel('Mejl').fill('eva@example.test')

@@ -80,7 +80,7 @@ export function Svep() {
         </p>
       </div>
       <div style={{ visibility: klar ? undefined : 'hidden' }}>
-        <Svephog kvar={kvar} svep={svepa} angra={klar && minne.log.length ? () => andra(angra) : null} />
+        <Svephog andel={hem.length ? 1 - kvar.length / hem.length : 0} kvar={kvar} svep={svepa} angra={klar && minne.log.length ? () => andra(angra) : null} />
       </div>
       <div className="bredvid">
         {minSmak && minSmak.antal >= MINST_GILLADE && minSmak.drag.length ? (

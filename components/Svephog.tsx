@@ -16,10 +16,12 @@ type HogProps = {
   svep: (slug: string, d: 'y' | 'n') => void
   /** Null när det inte finns något att ångra. */
   angra: (() => void) | null
+  /** Hur stor del av hemmen som är svepta, 0 till 1. */
+  andel: number
 }
 
 /** Högen med kort. Går att dra, styra med piltangenterna och med knapparna. */
-export function Svephog({ kvar, svep, angra }: HogProps) {
+export function Svephog({ kvar, svep, angra, andel }: HogProps) {
   const overst = useRef<HTMLDivElement>(null)
   const pagar = useRef(false)
   const senaste = useRef({ svep, angra })
@@ -69,6 +71,11 @@ export function Svephog({ kvar, svep, angra }: HogProps) {
         {nu && `${namn(nu)}, ${undertext(nu)}, ${pris(nu)}`}
       </p>
       <div className="deck">
+        {/* Banan runt korten fylls medan man sveper. Antalet står också i text. */}
+        <svg className="lopp" aria-hidden="true">
+          <rect pathLength={100} />
+          <rect className="fylld" pathLength={100} strokeDasharray={`${andel ? (andel * 100).toFixed(2) : 0} 100`} />
+        </svg>
         {kvar.slice(0, 3).map((h, i) => (
           <Svepkort key={h.slug} hem={h} plats={i} overst={overst} svepa={svepa} />
         ))}

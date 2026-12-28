@@ -247,6 +247,7 @@ export function Sveprum({ kod, borjan }: { kod: string; borjan: Rumsvar }) {
       </div>
       <div style={{ visibility: klar ? undefined : 'hidden' }}>
         <Svephog
+          andel={1 - kvar.length / hem.length}
           kvar={kvar}
           angra={angra}
           svep={(slug, d) => {

@@ -18,6 +18,7 @@ export const tillKort = (h: Hem): HemKort => ({
   egenskaper: h.egenskaper,
   annonslank: h.annonslank,
   bild: h.bild,
+  bild2: h.foton[1] ?? null,
   hus: h.hus,
   ordning: h.ordning,
   kallordning: h.kallordning,

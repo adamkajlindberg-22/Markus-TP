@@ -76,7 +76,7 @@ test('mäklaren lägger till ett hem med bilder och visning, publicerar det och 
   const bild = await eva.request.get((await eva.locator('.gal img').first().getAttribute('src'))!)
   expect(bild.status()).toBe(200)
 
-  await eva.getByRole('button', { name: 'Boka visning' }).click()
+  await eva.locator('.box').getByRole('button', { name: 'Boka visning' }).click()
   const ruta = eva.getByRole('dialog')
   await expect(ruta.getByRole('combobox')).toContainText('kl. 17.00 till 17.30')
   await ruta.getByLabel('Namn').fill('Eva Test')
@@ -109,7 +109,7 @@ test('två besökare om sista platsen: den som kommer sist får veta det och kan
   const oppna = async (namn: string) => {
     const page = await v.besokare()
     await ga(page, `/hem/${h.slug}`)
-    await page.getByRole('button', { name: 'Boka visning' }).click()
+    await page.locator('.box').getByRole('button', { name: 'Boka visning' }).click()
     const ruta = page.getByRole('dialog')
     await ruta.getByLabel('Namn').fill(namn)
     await ruta.getByLabel('Mejl').fill(`${namn.toLowerCase()}@example.test`)

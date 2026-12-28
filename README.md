@@ -152,6 +152,14 @@ förminska bilder. Webbläsaren väljer själv den som räcker (`lib/testversion
 Sidan hamnar på `https://adamkajlindberg-22.github.io/Markus-TP/`. Ska den ligga någon annanstans anges adressen
 sist: `npm run testversion -- https://exempel.se/mapp`.
 
+## Rörelse och helskärm
+
+- På datorn öppnar sig startsidans bild till hela fönstret medan man rullar. Det görs med CSS (`animation-timeline`) och
+  bara där webbläsaren kan det. Den som tabbar till knapparna får tillbaka texten.
+- Kortets foto växer fram till hemmets sida med Reacts `ViewTransition`. Namnet `foto-<slug>` får bara finnas en gång per sida.
+- `components/Helskarm.tsx` visar bilderna i hela fönstret och `components/Reglage.tsx` är sidans eget reglage.
+- Allt stängs av för den som har valt minskad rörelse.
+
 ## Startuppgifterna
 
 Den nya databasen fylls från `data/hem.json` och `data/hus.json` med `npm run db:importera`. Den kan
@@ -249,6 +257,8 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   till ett tomt projekt innan sidan öppnas.
 - Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` är kontrollerade i december 2026 mot lagen
   (2026:226) och Skatteverket. Kontrollera dem igen när de ändras.
+- Säljkalkylen i `lib/saljkalkyl.ts` följer Skatteverkets regler för privatbostad, lästa i december 2026: 22 procent av
+  vinsten, med avdrag för arvode och förbättringar. Den fyller inte i något själv.
 - Startbilden och bilden till "Högst upp i Täby Park" är foton från annonserna för Boulevarden 21. Mäklarringens egen
   bild till "Högst upp i Täby Park" är AI-bearbetad och används inte.
 - Hem som inte annonseras läggs in av Markus, ett i taget, när säljaren har sagt ja.

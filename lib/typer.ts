@@ -40,6 +40,8 @@ export type HemKort = {
   annonslank: string | null
   /** Första fotot, eller planritningen när hemmet saknar foton. */
   bild: Bild | null
+  /** Andra fotot, som visas när man pekar på kortet. */
+  bild2: Bild | null
   /** Huset på kartan över Täby Park. */
   hus: string | null
   /** Markus urval. */

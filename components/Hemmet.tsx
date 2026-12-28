@@ -8,7 +8,10 @@ import type { Hem } from '@/lib/typer.ts'
 import { Anteckning } from './Anteckning'
 import { Bildspel } from './Bladdra'
 import { Kalkyl } from './Kalkyl'
-import { MejlKnapp, SparaKnapp } from './Knappar'
+import { Handlingsrad } from './Handlingsrad'
+import { Ikon } from './Ikon'
+import { DelaKnapp, MejlKnapp, SparaKnapp } from './Knappar'
+import { Planritning } from './Planritning'
 import { Visningstider } from './Visningstider'
 
 export const fakta = (h: Hem) =>
@@ -21,6 +24,7 @@ export const fakta = (h: Hem) =>
     ['Biarea', h.biarea && `${decimal(h.biarea)} m²`],
     ['Tomt', h.tomt && `${heltal(h.tomt)} m²`],
     ['Pris', h.pris && tillSalu(h) && pris(h)],
+    ['Pris per m²', h.pris && !h.franPris && h.boarea && tillSalu(h) && kr(h.pris / h.boarea)],
     ['Månadsavgift', h.avgift && `${kr(h.avgift)} per månad`],
     ['Om avgiften', h.avgiftKommentar],
     ['Driftkostnad', h.drift && `${kr(h.drift)} per år`],
@@ -38,7 +42,7 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
   const salt = !tillSalu(h)
   return (
     <>
-      {bilder.length > 0 && <Bildspel namn={namn(h)} bilder={bilder} plan={h.planritning} />}
+      {bilder.length > 0 && <Bildspel slug={h.slug} namn={namn(h)} bilder={bilder} plan={h.planritning} />}
       <div className="det">
         <div className="bd">
           <h1 style={{ '--ord': Math.max(...h.titel.split(' ').map((ord) => ord.length)) } as React.CSSProperties}>{h.titel}</h1>
@@ -74,15 +78,7 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
           {h.planritning && h.foton.length > 0 && (
             <section className="blk">
               <h2>Planritning</h2>
-              <div className="plan-b">
-                <Image
-                  src={h.planritning.fil}
-                  alt={h.planritning.alt}
-                  width={h.planritning.bredd}
-                  height={h.planritning.hojd}
-                  sizes="(max-width: 1080px) 90vw, 60vw"
-                />
-              </div>
+              <Planritning namn={namn(h)} plan={h.planritning} />
             </section>
           )}
           {h.visaKalkyl && !salt && <Kalkyl pris={h.pris} avgift={h.avgift} drift={h.drift} hyrkop={h.hyrkop} />}
@@ -99,7 +95,7 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
         </div>
         <aside className="box" aria-label="Pris och kontakt" inert={forhand}>
           <p className="big">{pris(h)}</p>
-          <p style={{ color: 'var(--mute)', margin: '6px 0 16px' }}>
+          <p className="laget">
             {salt ? 'Hemmet är inte längre till salu. Berätta vad du söker, så letar Markus åt dig.' : STATUS[h.status]}
             {!salt && h.avgift && `, avgift ${kr(h.avgift)} per månad`}
           </p>
@@ -111,16 +107,21 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
               <MejlKnapp sort="hem" hem={kort} visningar={h.visningar}>
                 {knappForHem(h, h.visningar)}
               </MejlKnapp>
-              <SparaKnapp slug={h.slug} />
-              <Link className="link" prefetch={false} href={`/hem/${h.slug}/skriv-ut`}>
-                Skriv ut inför visningen
-              </Link>
+              <div className="valen">
+                <SparaKnapp slug={h.slug} />
+                <DelaKnapp titel={namn(h)} />
+                <Link className="val" prefetch={false} href={`/hem/${h.slug}/skriv-ut`}>
+                  <Ikon namn="skriv" />
+                  Skriv ut inför visningen
+                </Link>
+                {h.hus && (
+                  <Link className="val" href={`/kvarteret?hem=${h.slug}`}>
+                    <Ikon namn="map" />
+                    Visa i kvarteret
+                  </Link>
+                )}
+              </div>
             </>
-          )}
-          {h.hus && !salt && (
-            <Link className="btn line" href={`/kvarteret?hem=${h.slug}`}>
-              Visa i kvarteret
-            </Link>
           )}
           <div className="who">
             <Image src="/bilder/markus.webp" alt="" width={498} height={645} sizes="80px" />
@@ -138,6 +139,7 @@ export function Hemmet({ hem: h, forhand = false }: { hem: Hem; forhand?: boolea
           </div>
         </aside>
       </div>
+      {!salt && !forhand && <Handlingsrad hem={kort} visningar={h.visningar} />}
     </>
   )
 }

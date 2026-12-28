@@ -65,3 +65,18 @@ export const kalkylnot = (h: { avgift: number | null; drift: number | null; hyrk
   ]
     .filter(Boolean)
     .join(' ')
+
+/** Så mycket räntan höjs när kalkylen visar vad en dyrare period kostar, i procentenheter. */
+export const HOGRE_RANTA = 2
+
+/** Månadskostnadens delar, störst först. Andelen är mot den största och blir stapelns längd. */
+export function delarna(k: Pick<Kalkyl, 'ranta' | 'amortering' | 'avgift' | 'drift'>) {
+  const delar = [
+    { namn: 'Ränta', kr: k.ranta },
+    { namn: 'Amortering', kr: k.amortering },
+    { namn: 'Avgift', kr: k.avgift },
+    { namn: 'Drift', kr: k.drift },
+  ].filter((d) => d.kr > 0)
+  const storst = Math.max(...delar.map((d) => d.kr))
+  return delar.sort((a, b) => b.kr - a.kr).map((d) => ({ ...d, andel: d.kr / storst }))
+}

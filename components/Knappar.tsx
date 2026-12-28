@@ -30,8 +30,31 @@ export function Hjarta({ hem }: { hem: Pick<HemKort, 'slug' | 'titel' | 'tillagg
 export function SparaKnapp({ slug }: { slug: string }) {
   const [sparat, vaxla] = useSparat(slug)
   return (
-    <button type="button" className="btn line" onClick={vaxla}>
+    <button type="button" className={sparat ? 'val sparat' : 'val'} onClick={vaxla}>
+      <Ikon namn="heart" />
       {sparat ? 'Sparat' : 'Spara hemmet'}
+    </button>
+  )
+}
+
+/** Mobilen öppnar sin egen ruta för delning. Annars kopieras länken. */
+export function DelaKnapp({ titel }: { titel: string }) {
+  const { visa } = useSajt()
+  const dela = async () => {
+    const url = location.origin + location.pathname
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ title: titel, url })
+      await navigator.clipboard.writeText(url)
+      visa('Länken är kopierad')
+    } catch (fel) {
+      if (fel instanceof DOMException && fel.name === 'AbortError') return // Besökaren stängde rutan.
+      visa('Länken gick inte att kopiera. Den står i adressfältet.')
+    }
+  }
+  return (
+    <button type="button" className="val" onClick={dela}>
+      <Ikon namn="dela" />
+      Dela hemmet
     </button>
   )
 }

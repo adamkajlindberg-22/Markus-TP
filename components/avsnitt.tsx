@@ -28,6 +28,11 @@ export function Salja({ niva, dolda }: Niva & { dolda: Dolt[] }) {
             Berätta om ditt hem
           </MejlKnapp>
         </div>
+        <p className="rakna">
+          <Link className="link" href="/salja#rakna">
+            Räkna på vad som blir kvar när du har sålt
+          </Link>
+        </p>
       </div>
       <div className="und" style={{ marginTop: 0 }}>
         <Under>{rubrikForDolda(dolda.length)}</Under>
@@ -55,8 +60,13 @@ export function OmMarkus({ niva }: Niva) {
   const Rubrik = `h${niva}` as const
   return (
     <section className="om" id="om">
-      <div className="arch">
-        <Image src="/bilder/markus.webp" alt="Markus Lindhé" width={498} height={645} sizes="330px" />
+      <div className="valv">
+        {[3, 2, 1].map((n) => (
+          <i key={n} style={{ '--n': n } as React.CSSProperties} />
+        ))}
+        <div className="arch">
+          <Image src="/bilder/markus.webp" alt="Markus Lindhé" width={498} height={645} sizes="(max-width: 760px) 80vw, 460px" />
+        </div>
       </div>
       <div className="tx">
         <Rubrik>Uppvuxen i Täby, mäklare i Täby</Rubrik>

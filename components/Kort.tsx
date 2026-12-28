@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { STATUS, kommalista, namn, pris, storlekEllerForm, undertext } from '@/lib/format.ts'
 import { blandat, kortklass } from '@/lib/rutnat.ts'
 import type { HemKort } from '@/lib/typer.ts'
+import { Kortfoto } from './Kortfoto'
 import { Foto } from './Foto'
 import { Hjarta } from './Knappar'
 
@@ -13,7 +14,7 @@ function Kort({ hem, niva, klass, sizes, direkt }: KortProps) {
   return (
     <article className={klass ? `card ${klass}` : 'card'}>
       <div style={{ position: 'relative' }}>
-        <Foto bild={hem.bild} sizes={sizes} direkt={direkt} />
+        <Kortfoto hem={hem} sizes={sizes} direkt={direkt} />
         <span className={`tag ${hem.status}`}>{STATUS[hem.status]}</span>
       </div>
       <Hjarta hem={hem} />

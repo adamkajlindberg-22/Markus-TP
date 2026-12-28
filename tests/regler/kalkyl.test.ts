@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rakna, kalkylnot } from '../../lib/kalkyl.ts'
+import { delarna, kalkylnot, rakna } from '../../lib/kalkyl.ts'
 
 const nara = (faktiskt: number, vantat: number) =>
   assert.ok(Math.abs(faktiskt - vantat) < 0.01, `${faktiskt} skulle vara ${vantat}`)
@@ -62,4 +62,13 @@ test('noten säger när månadsavgiften saknas i annonsen', () => {
 test('noten säger att hyrköp inte ingår', () => {
   assert.match(kalkylnot({ avgift: null, drift: null, hyrkop: true }), /[Hh]yrköp/)
   assert.doesNotMatch(kalkylnot({ avgift: null, drift: null, hyrkop: false }), /[Hh]yrköp/)
+})
+
+test('delarna visas störst först med sin andel, och det som är noll utelämnas', () => {
+  const k = rakna({ pris: 4_000_000, insats: 15, ranta: 3, avgift: 5_000 })
+  const delar = delarna(k)
+  assert.deepEqual(delar.map((d) => d.namn), ['Ränta', 'Amortering', 'Avgift'].sort((a, b) => delar.find((d) => d.namn === b)!.kr - delar.find((d) => d.namn === a)!.kr))
+  assert.equal(Math.round(delar.reduce((s, d) => s + d.kr, 0)), Math.round(k.total))
+  assert.equal(delar[0]!.andel, 1)
+  assert.ok(delar.every((d) => d.andel > 0 && d.andel <= 1))
 })

@@ -12,7 +12,7 @@ test('fakta, planritning, annonslänk och liknande hem finns på sidan', async (
 test('kalkylen räknar som prototypen och följer reglagen', async ({ page }) => {
   await ga(page, '/hem/stationsvagen-12')
   const k = page.locator('.calc')
-  await expect(k.locator('.res b')).toHaveText(/20\s246\skr per månad/)
+  await expect(k.locator('.res > b')).toHaveText(/20\s246\skr per månad/)
   await k.getByLabel(/Kontantinsats/).fill('50')
   await expect(k).toContainText('Inget krav vid den här insatsen')
   await k.getByLabel(/^Pris/).fill('1000000')
@@ -26,7 +26,7 @@ test('kalkylen hittar inte på ett pris när annonsen saknar det', async ({ page
   await expect(k.locator('.res')).toContainText('Fyll i ett pris')
   await expect(k).not.toContainText('per månad')
   await k.getByLabel(/^Pris/).fill('3000000')
-  await expect(k.locator('.res b')).toContainText('per månad')
+  await expect(k.locator('.res > b')).toContainText('per månad')
 })
 
 test('kolonilotten och projektet har ingen bolånekalkyl, hyrköpet har en förklaring', async ({ page }) => {

@@ -7,8 +7,10 @@ import { namn } from '@/lib/format.ts'
 import { KARTA, KARTANS_OMRADE, husPaKartan, nalNamn, nalText, nySedanSist, rubrikForHus, utanHus, utanforOmradet } from '@/lib/kvarter.ts'
 import { BAS } from '@/lib/testversion.ts'
 import type { Hus } from '@/lib/typer.ts'
+import { Ikon } from './Ikon'
 import { kartminne } from './kartminne'
 import { Mini } from './Kort'
+import { Reglage } from './Reglage'
 import { useSajt } from './Sajt'
 
 /** I testversionen läses det valda hemmet i webbläsaren, eftersom ingen server ser adressen. */
@@ -30,10 +32,24 @@ const slackt = (slug: string) => ({
   [`--hustak-${slug}`]: 'var(--k-tak)',
 })
 
+/** När dygnet spelas upp går tio minuter på så här många millisekunder. */
+const TAKT = 110
+
 /** Klockan i Täby, eller tiden som besökaren har valt med reglaget. */
 function useKlocka(start?: number) {
   const [nu, setNu] = useState(start)
   const [vald, setVald] = useState<number | null>(null)
+  const [spelar, setSpelar] = useState(false)
+  useEffect(() => {
+    if (!spelar) return
+    let kvar = DYGN / 10
+    const takt = setInterval(() => {
+      if (kvar-- > 0) return setVald((v) => ((v ?? 0) + 10) % DYGN)
+      // Ett helt dygn har gått, så kartan är tillbaka där den började.
+      setSpelar(false)
+    }, TAKT)
+    return () => clearInterval(takt)
+  }, [spelar])
   useEffect(() => {
     const stall = () => setNu(Date.now())
     stall()
@@ -46,7 +62,15 @@ function useKlocka(start?: number) {
   if (!idag || !sol) return null
   const minut = vald ?? idag.minut
   const vid = tidpunkt(idag.dag, minut)
-  return { minut, skede: skede(vid), sol, laget: solen(vid), vald: vald !== null, valj: setVald }
+  const valj = (ny: number | null) => {
+    setSpelar(false)
+    setVald(ny)
+  }
+  const spela = () => {
+    setVald(minut - (minut % 10))
+    setSpelar(!spelar)
+  }
+  return { minut, skede: skede(vid), sol, laget: solen(vid), vald: vald !== null, valj, spelar, spela }
 }
 
 /** Hem som är nya sedan förra besöket. De är släckta tills kartan syns och tänds då. */
@@ -192,9 +216,8 @@ export function Kvarteret({ hus, niva, start, nu: servertid }: Props) {
                   <span>
                     {klocka.vald ? 'Klockan' : 'Just nu, klockan'} <b>{klockslag(klocka.minut)}</b>, {klocka.skede}
                   </span>
-                  <input
+                  <Reglage
                     ref={reglage}
-                    type="range"
                     min={0}
                     max={DYGN - 10}
                     step={10}
@@ -204,10 +227,14 @@ export function Kvarteret({ hus, niva, start, nu: servertid }: Props) {
                     onChange={(e) => klocka.valj(Number(e.target.value))}
                   />
                 </label>
+                <button type="button" className="spela" onClick={klocka.spela}>
+                  <Ikon namn={klocka.spelar ? 'paus' : 'spela'} />
+                  {klocka.spelar ? 'Pausa' : 'Spela upp dygnet'}
+                </button>
                 <button
                   type="button"
                   className="link"
-                  disabled={!klocka.vald}
+                  disabled={!klocka.vald || klocka.spelar}
                   onClick={() => {
                     klocka.valj(null)
                     reglage.current?.focus() // Knappen försvinner när den har tryckts.

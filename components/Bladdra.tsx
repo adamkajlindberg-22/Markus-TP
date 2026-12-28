@@ -1,73 +1,12 @@
 'use client'
 import Image from 'next/image'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useState, ViewTransition, type CSSProperties } from 'react'
 import type { Bild, Foto } from '@/lib/typer.ts'
+import { Helskarm } from './Helskarm'
 import { Ikon } from './Ikon'
-import { lugnt } from './rorelse'
+import { useBladdra } from './useBladdra'
 
-/** Mellanrummet i raden, samma som i globals.css. */
-const MELLAN = 10
-
-function useBladdra() {
-  const ram = useRef<HTMLDivElement>(null)
-  const [vid, setVid] = useState({ borjan: true, slutet: false, nr: 0 })
-
-  useEffect(() => {
-    const r = ram.current
-    if (!r) return
-    const kolla = () => {
-      const borjan = r.scrollLeft < 5
-      const slutet = r.scrollLeft + r.clientWidth > r.scrollWidth - 5
-      const nr = Math.round(r.scrollLeft / ((r.firstElementChild as HTMLElement).offsetWidth + MELLAN))
-      setVid((nu) => (nu.borjan === borjan && nu.slutet === slutet && nu.nr === nr ? nu : { borjan, slutet, nr }))
-    }
-    const storlek = new ResizeObserver(kolla)
-    storlek.observe(r)
-    r.addEventListener('scroll', kolla, { passive: true })
-    return () => {
-      storlek.disconnect()
-      r.removeEventListener('scroll', kolla)
-    }
-  }, [])
-
-  const till = (nr: number) => {
-    const r = ram.current
-    r?.scrollTo({ left: nr * ((r.firstElementChild as HTMLElement).offsetWidth + MELLAN), behavior: lugnt() ? 'instant' : 'smooth' })
-  }
-
-  const steg = (d: 1 | -1) => {
-    const r = ram.current
-    const forsta = r?.firstElementChild as HTMLElement | null
-    if (r && forsta) r.scrollBy({ left: d * (forsta.offsetWidth + MELLAN), behavior: lugnt() ? 'instant' : 'smooth' })
-  }
-
-  return {
-    nr: vid.nr,
-    till,
-    pilar: (vad: string) => (
-      <div className="arr">
-        <button type="button" aria-label={`Föregående ${vad}`} disabled={vid.borjan} onClick={() => steg(-1)}>
-          <Ikon namn="l" />
-        </button>
-        <button type="button" aria-label={`Nästa ${vad}`} disabled={vid.slutet} onClick={() => steg(1)}>
-          <Ikon namn="r" />
-        </button>
-      </div>
-    ),
-    rad: {
-      ref: ram,
-      tabIndex: 0,
-      role: 'group',
-      onKeyDown: (e: KeyboardEvent) => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-        e.preventDefault()
-        steg(e.key === 'ArrowRight' ? 1 : -1)
-      },
-    },
-  }
-}
-
-type BildspelProps = { namn: string; bilder: (Bild | Foto)[]; plan?: Bild | null }
+type BildspelProps = { slug: string; namn: string; bilder: (Bild | Foto)[]; plan?: Bild | null }
 
 const punkten = (b: Bild | Foto) => ('punkt' in b ? b.punkt : null)
 const rummet = (b: Bild | Foto) => ('rum' in b && b.rum) || b.alt
@@ -76,29 +15,61 @@ const rummet = (b: Bild | Foto) => ('rum' in b && b.rum) || b.alt
  * Fotona i den ordning man går genom hemmet. Har mäklaren pekat ut dem på planritningen visas den bredvid, med
  * en siffra för varje foto och den man ser just nu ifylld.
  */
-export function Bildspel({ namn, bilder, plan }: BildspelProps) {
+export function Bildspel({ slug, namn, bilder, plan }: BildspelProps) {
+  const [oppen, setOppen] = useState<number | null>(null)
   const { pilar, rad, nr, till } = useBladdra()
   const tur = plan && bilder.some(punkten) ? plan : null
   const nu = bilder[nr]
+  const alla = plan && !bilder.includes(plan) ? [...bilder, plan] : bilder
   return (
     <div className={tur ? 'gal tur' : 'gal'}>
       <div className="gs" aria-label={`Bilder på ${namn}`} {...rad}>
-        {bilder.map((b, i) => (
-          <div key={b.fil} className={b.typ === 'planritning' ? 'ph plan' : 'ph'}>
-            <Image
-              src={b.fil}
-              alt={b.alt}
-              width={b.bredd}
-              height={b.hojd}
-              sizes={tur ? '(max-width: 1080px) 100vw, 66vw' : '(max-width: 906px) 100vw, 780px'}
-              preload={i === 0}
-              fetchPriority={i === 0 ? 'high' : undefined}
-              loading={i === 0 ? undefined : 'lazy'}
-            />
-          </div>
-        ))}
+        {bilder.map((b, i) => {
+          const ram = (
+            <div key={b.fil} className={b.typ === 'planritning' ? 'ph plan' : 'ph'} onClick={() => setOppen(i)}>
+              <Image
+                src={b.fil}
+                alt={b.alt}
+                width={b.bredd}
+                height={b.hojd}
+                sizes={tur ? '(max-width: 1080px) 100vw, 66vw' : '(max-width: 760px) 100vw, 68vw'}
+                preload={i === 0}
+                fetchPriority={i === 0 ? 'high' : undefined}
+                loading={i === 0 ? undefined : 'lazy'}
+              />
+            </div>
+          )
+          // Fotot på kortet i listan växer fram till det här.
+          return i ? (
+            ram
+          ) : (
+            <ViewTransition key={b.fil} name={`foto-${slug}`} default="none" share="auto">
+              {ram}
+            </ViewTransition>
+          )
+        })}
       </div>
+      <button type="button" className="oppna" onClick={() => setOppen(nr)}>
+        <Ikon namn="stor" />
+        {/* På mobilen syns bara antalet, men skärmläsaren får hela meningen. */}
+        <span>
+          <span className="lang">Visa </span>
+          {alla.length > 1 ? `${alla.length} bilder` : 'bilden'}
+          <span className="lang"> i helskärm</span>
+        </span>
+      </button>
       {bilder.length > 1 && pilar('bild')}
+      {oppen !== null && (
+        <Helskarm
+          namn={namn}
+          bilder={alla}
+          start={oppen}
+          stang={(sist) => {
+            setOppen(null)
+            till(Math.min(sist, bilder.length - 1), true)
+          }}
+        />
+      )}
       {tur && (
         <nav className="ritning" aria-label="Fotona på planritningen">
           <div className="punktyta" style={{ '--form': tur.bredd / tur.hojd } as CSSProperties}>
