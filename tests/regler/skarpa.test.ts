@@ -32,6 +32,15 @@ test('finns inte originalet blir det inget byte', async () => {
   assert.equal(narmast(await avtryck(await liten(KOK), 'foto'), [], 'foto'), null)
 })
 
+test('saknas originalet väljs inte originalet till ett liknande hus', async () => {
+  const [gult, gratt] = [['#c9b070', '#cc9966', '#c9b070'], ['#b8a890', '#cc9966', '#b8a890']]
+  const [lillaGula, lillaGraa] = [await avtryck(await liten(gult), 'foto'), await avtryck(await liten(gratt), 'foto')]
+  const barraGratt = await kandidater(gratt)
+  assert.equal(narmast(lillaGula, barraGratt, 'foto'), '0', 'så lika är de')
+  assert.equal(narmast(lillaGula, barraGratt, 'foto', [lillaGraa]), null)
+  assert.equal(narmast(lillaGraa, barraGratt, 'foto', [lillaGula]), '0')
+})
+
 test('en planritning jämförs utan sin vita ram, men en som ser annorlunda ut byts inte', async () => {
   const ritning = (kant: number, extra = '') =>
     sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${800 + 2 * kant}" height="${1000 + 2 * kant}"><rect width="100%" height="100%" fill="#fff"/>

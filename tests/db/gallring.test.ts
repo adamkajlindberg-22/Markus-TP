@@ -72,6 +72,35 @@ test('tiden räknas från när Markus markerade anmälan som klar, och börjar o
   assert.equal(await sedan(), null)
 })
 
+test('en gammal anmälan som öppnas igen får ligga kvar i 24 månader till', async () => {
+  await anmalan(1, 'klar', { skapad: 25, klar: 2 })
+  await sattAnmalningsstatus(db, MARKUS, id(1), 'kontaktad')
+  await gallra(db)
+  assert.deepEqual(await kvar('leads'), [1])
+  await db.query("update leads set oppnad_igen = now() - interval '25 months'")
+  await gallra(db)
+  assert.deepEqual(await kvar('leads'), [])
+})
+
+test('listan över mejlade hem raderas när personen har stängt av mejlen, men inte förr', async () => {
+  await konto(1)
+  await konto(2)
+  for (const n of [1, 2]) {
+    await db.query("insert into saved_searches (user_id, filter, bevakning, bevakad_fran) values ($1, '{}', true, now())", [id(n)])
+    await db.query('insert into watch_mails (user_id, listing_id) select $1, id from listings limit 3', [id(n)])
+  }
+  const mejlade = async () => (await db.query('select distinct user_id from watch_mails order by 1')).rows.map((r) => Number(r.user_id.slice(-2)))
+  await gallra(db)
+  assert.deepEqual(await mejlade(), [1, 2])
+  await db.query('update saved_searches set bevakning = false, bevakad_fran = null where user_id = $1', [id(1)])
+  await db.query('update profiles set bevaka_smak_fran = now() where id = $1', [id(1)])
+  await gallra(db)
+  assert.deepEqual(await mejlade(), [1, 2], 'hem som liknar bevakas fortfarande')
+  await db.query('update profiles set bevaka_smak_fran = null')
+  await gallra(db)
+  assert.deepEqual(await mejlade(), [2])
+})
+
 test('ett konto som inte har använts på 24 månader raderas med allt sparat, men inte mäklarens', async () => {
   assert.equal(MANADER.konto, 24)
   await konto(1, { manader: 25 })

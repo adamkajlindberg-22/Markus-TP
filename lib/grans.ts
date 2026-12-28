@@ -10,3 +10,10 @@ export async function innanforGransen(db: Koppling, vad: string, vem: string, ho
   const { rows } = await db.query('select intern.prova($1, $2, $3::interval) as ok', [nyckel, hogst, fonster])
   return rows[0].ok
 }
+
+/**
+ * Felrapporter från webbläsare. Gränsen per avsändare hindrar att en enda person tystar alla andra, och taket för alla
+ * tillsammans att någon gör slut på utrymmet hos tjänsten som tar emot dem.
+ */
+export const farRapportera = async (db: Koppling, avsandare: string): Promise<boolean> =>
+  (await innanforGransen(db, 'fel', avsandare, 5, '1 day')) && innanforGransen(db, 'fel', 'alla', 100, '1 day')

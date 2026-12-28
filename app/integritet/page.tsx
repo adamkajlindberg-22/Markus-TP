@@ -56,7 +56,7 @@ export default function Integritet() {
       <Del
         id="konto"
         rubrik="Konto och det du sparar"
-        vad="Mejladressen du loggar in med, dina sparade hem, anteckningar, svep, sökningar och önskemål, och vilken dag kontot senast användes."
+        vad="Mejladressen du loggar in med, ditt namn om du fyller i det, dina sparade hem, anteckningar, svep, sökningar och önskemål, och vilken dag kontot senast användes."
         varfor="För att du ska hitta det du har sparat på alla dina enheter. Du behöver inget konto för att använda sidan."
         tid={`Tills du raderar kontot under Mitt konto, eller ${MANADER.konto} månader efter att kontot senast användes. Har du slagit på mejl om nya hem räknas kontot som använt. Loggar du aldrig in färdigt raderas adressen efter ${DAGAR.obekraftat} dagar.`}
       />
@@ -77,7 +77,7 @@ export default function Integritet() {
       <Del
         id="skrappost"
         rubrik="Skydd mot skräppost"
-        vad="Ett kodat värde som räknas fram från din nätadress när du skickar ett formulär eller loggar in. Inloggningstjänsten får också nätadressen."
+        vad="Kodade värden som räknas fram från din nätadress när du skickar ett formulär, loggar in eller råkar ut för ett fel på sidan, och från mejladressen du loggar in med. Inloggningstjänsten får också nätadressen."
         varfor="För att stoppa den som skickar många meddelanden eller prövar många koder."
         tid="Ett dygn hos sidan. Tiden hos inloggningstjänsten är Ej angivet än."
       />
@@ -91,7 +91,7 @@ export default function Integritet() {
       <Del
         id="kopior"
         rubrik="Säkerhetskopior"
-        vad="En kopia av allt ovanför utom det kodade värdet från din nätadress."
+        vad="En kopia av allt ovanför utom de kodade värdena i skyddet mot skräppost."
         varfor="För att inget ska gå förlorat om något går sönder."
         tid={`${DAGAR.kopia} dagar. Något du har raderat kan alltså finnas kvar i en kopia så länge.`}
       />
@@ -99,7 +99,8 @@ export default function Integritet() {
         <h2 id="webblasaren">I din webbläsare</h2>
         <p>
           Det du sparar utan konto ligger bara i din webbläsare, tillsammans med vilka hem du redan har sett på kartan.
-          Du kan radera det under Mitt konto. Sidan använder bara kakor som behövs för att den ska fungera: för
+          Är du inloggad finns där också en kopia av det som är sparat på kontot, med din mejladress. Du kan radera allt
+          under Mitt konto. Sidan använder bara kakor som behövs för att den ska fungera: för
           inloggningen, och för att känna igen dig i Svep tillsammans i högst {DAGAR.sveprum + 1} dagar. Inga kakor
           används för statistik eller reklam.
         </p>

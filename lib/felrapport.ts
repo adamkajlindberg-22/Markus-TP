@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto'
 
 const LANGST = 400
 
+/** Koden i adressen till ett sveprum är en inbjudan till den som läser den. */
+const utanKod = (text: string) => text.replace(/\/svep\/[a-z0-9]{12}\b/g, '/svep/[kod]')
+
 /**
- * Tar bort sådant som kan vara en personuppgift ur en feltext: mejladresser, telefonnummer, id, adressers
- * tillägg och text inom citattecken som någon kan ha skrivit. Namn på tabeller och regler får vara kvar.
+ * Tar bort sådant som kan vara en personuppgift ur en feltext: mejladresser, telefonnummer, id, koder till sveprum,
+ * adressers tillägg och text inom citattecken som någon kan ha skrivit. Namn på tabeller och regler får vara kvar.
  */
 export const tvatta = (text: string) =>
-  text
+  utanKod(text)
     .replace(/(https?:\/\/[^\s?#"')]+)[?#][^\s"')]*/g, '$1')
     .replace(/[^\s"'<>()=,;:]+@[^\s"'<>()=,;:]+/g, '[mejl]')
     .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '[id]')
@@ -22,7 +25,7 @@ type Undantag = { type: string; value: string; stacktrace?: { frames: Ram[] } }
 
 /** "/srv/app/.next/server/a.js" blir ".next/server/a.js", så att mappen på servern inte följer med. */
 const kortFil = (fil: string) => {
-  const vag = fil.replace(/^(file|https?):\/\/[^/]*/, '')
+  const vag = utanKod(fil).replace(/^(file|https?):\/\/[^/]*/, '')
   return (/(?:\.next|_next|node_modules)\/.*$/.exec(vag) ?? /(?:.*\/)((?:lib|app|components|scripts)\/.*)$/.exec(vag)?.slice(1) ?? [vag])[0]!
 }
 

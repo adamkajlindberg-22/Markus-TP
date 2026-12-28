@@ -92,6 +92,25 @@ test('nästa kopia hämtar bara nya bilder', async () => {
   assert.deepEqual(hamtade, [])
 })
 
+test('en delad bild som har skadats hämtas på nytt i stället för att följa med in i nästa kopia', async () => {
+  const { namn } = await kopiera(fran.db, lager, mapp)
+  const bild = JSON.parse(await readFile(kopian(namn, 'innehall.json'), 'utf8')).bilder[0].namn
+  await writeFile(join(mapp, 'bilder', bild), 'trasig')
+  hamtade = []
+  await kopiera(fran.db, lager, mapp)
+  assert.deepEqual(hamtade, [bild])
+  assert.deepEqual(await readFile(join(mapp, 'bilder', bild)), filer.get(bild))
+})
+
+test('en äldre kopia som inte går att läsa stoppar inte den nya och tas bort i tid', async () => {
+  const dagar = (n: number) => new Date(Date.now() - n * 864e5)
+  const [gammal, trasig] = [await kopiera(fran.db, lager, mapp, dagar(31)), await kopiera(fran.db, lager, mapp, dagar(2))]
+  for (const { namn } of [gammal, trasig]) await writeFile(kopian(namn, 'innehall.json'), '{')
+  const ny = await kopiera(fran.db, lager, mapp)
+  assert.deepEqual(ny.trasiga, [trasig.namn])
+  assert.deepEqual((await readdir(mapp)).sort(), [trasig.namn, ny.namn, 'bilder'].sort())
+})
+
 test('kopior äldre än 30 dagar tas bort, tillsammans med bilder som ingen kopia behöver', async () => {
   const gammal = await kopiera(fran.db, lager, mapp, new Date(Date.now() - 31 * 864e5))
   const lista = JSON.parse(await readFile(kopian(gammal.namn, 'innehall.json'), 'utf8'))

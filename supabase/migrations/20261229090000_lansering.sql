@@ -1,11 +1,13 @@
 -- Automatisk radering, besöksräkning och ett livstecken från de schemalagda jobben.
 
 -- Tiden för radering räknas från när anmälan blev klar. Öppnas den igen börjar tiden om.
-alter table public.leads add column klar_sedan timestamptz;
+alter table public.leads add column klar_sedan timestamptz, add column oppnad_igen timestamptz;
 update public.leads set klar_sedan = now() where status = 'klar';
 create function intern.minns_nar_den_blev_klar() returns trigger language plpgsql set search_path = '' as $$
 begin
-  if new.status <> 'klar' then new.klar_sedan := null;
+  if new.status <> 'klar' then
+    if tg_op = 'UPDATE' and old.status = 'klar' then new.oppnad_igen := now(); end if;
+    new.klar_sedan := null;
   elsif tg_op = 'INSERT' or old.status <> 'klar' then new.klar_sedan := now();
   end if;
   return new;

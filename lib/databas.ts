@@ -8,7 +8,7 @@ function pool() {
   if (!delad.hempool) {
     const connectionString = process.env.DATABASE_URL
     if (!connectionString) throw new Error('DATABASE_URL saknas. Se .env.example.')
-    delad.hempool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000 })
+    delad.hempool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000, query_timeout: 30_000 })
     // Utan lyssnare stoppar ett avbrott i en vilande koppling hela servern.
     delad.hempool.on('error', (fel) => larma('Databaskopplingen bröts', fel))
   }

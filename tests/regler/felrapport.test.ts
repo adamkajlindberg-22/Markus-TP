@@ -13,6 +13,7 @@ test('personuppgifter tvättas bort ur felen', () => {
   assert.equal(tvatta('invalid input syntax for type integer: "Anna"'), 'invalid input syntax for type integer: […]')
   assert.equal(tvatta(`Unexpected token 'h', "hej jag heter Anna" is not valid JSON`), `Unexpected token 'h', […] is not valid JSON`)
   assert.equal(tvatta('duplicate key value violates unique constraint "leads_pkey"'), 'duplicate key value violates unique constraint "leads_pkey"')
+  assert.equal(tvatta('GET /api/svep/abcdefghjkmn gav 500'), 'GET /api/svep/[kod] gav 500')
   assert.equal(tvatta('Klockan 17.30 den 2027-01-10 svarade servern 503'), 'Klockan 17.30 den 2027-01-10 svarade servern 503')
   assert.ok(tvatta('x'.repeat(2000)).length <= 400)
 })
@@ -35,6 +36,12 @@ test('rapporten säger vad som gick fel och var, men bara det', () => {
   assert.doesNotMatch(JSON.stringify(h), /Anna|a@b\.se|123 456/)
   assert.equal(handelse('Något', 'bara text').exception.values[0]!.value, 'Något: bara text')
   assert.equal(handelse('Något', undefined).exception.values[0]!.value, 'Något')
+})
+
+test('koden till ett sveprum följer inte med, varken som sida eller i stacken', () => {
+  const fel = new Error('trasig')
+  fel.stack = 'Error: trasig\n    at f (https://a.test/svep/abcdefghjkmn:10:2)'
+  assert.doesNotMatch(JSON.stringify(handelse('Fel', fel, { sida: '/svep/abcdefghjkmn' })) + loggrader(fel), /abcdefghjkmn/)
 })
 
 test('serverns logg får fel, kod och plats, men inte databasens rad med personuppgifter', () => {

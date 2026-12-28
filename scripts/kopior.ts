@@ -109,12 +109,14 @@ export async function kopiera(db: Client, lager: Bildlager, mapp: string, nu = n
     const fil = join(har, 'databas.sql')
     await writeFile(fil, '', { mode: 0o600 })
     const { bilder: namnen, ...databas } = await skrivDatabas(db, fil)
+    const { kanda, trasiga } = await tidigare(mapp)
     const bilder: Innehall['bilder'] = []
     await fyraITaget(namnen, async (bild) => {
       if (!/^[\w-]+\/[\w-]+\.webp$/.test(bild)) throw new Error(`Bilden ${bild} har ett oväntat namn.`)
       const dit = join(mapp, 'bilder', bild)
       let data: Buffer | null = await readFile(dit).catch(() => null)
-      if (!data) {
+      // En fil som ingen tidigare kopia känner igen kan vara skadad eller halvfärdig.
+      if (!data || kanda.get(bild) !== sha256(data)) {
         data = await lager.hamta(bild)
         if (!data) throw new Error(`Bilden ${bild} gick inte att hämta.`)
         await mkdir(dirname(dit), { recursive: true, mode: 0o700 })
@@ -127,27 +129,38 @@ export async function kopiera(db: Client, lager: Bildlager, mapp: string, nu = n
     await writeFile(join(har, 'innehall.json'), JSON.stringify(innehall, null, 1), { mode: 0o600 })
     await rename(har, join(mapp, namn))
     await rensa(mapp, nu)
-    return { namn, rader: summa(innehall.tabeller), bilder: bilder.length }
+    return { namn, rader: summa(innehall.tabeller), bilder: bilder.length, trasiga: trasiga.filter((t) => tiden(t) >= gransen(nu)) }
   } catch (fel) {
     await rm(har, { recursive: true, force: true })
     throw fel
   }
 }
 
+/** Tiden står i namnet, så att den går att läsa även när kopian är skadad. "2027-01-10T08-00-00-000Z" */
+const tiden = (namn: string) => Date.parse(namn.replace(/T(\d\d)-(\d\d)-(\d\d)-/, 'T$1:$2:$3.'))
+const gransen = (nu: Date) => nu.getTime() - DAGAR.kopia * 24 * 60 * 60 * 1000
+
+/** Bilderna i de kopior som finns, och namnen på de kopior som inte går att läsa. */
+async function tidigare(mapp: string) {
+  const kanda = new Map<string, string>()
+  const trasiga: string[] = []
+  for (const namn of (await readdir(mapp)).filter((n) => KOPIA.test(n))) {
+    const innehall = await lasInnehall(join(mapp, namn)).catch(() => null)
+    if (innehall) for (const b of innehall.bilder) kanda.set(b.namn, b.sha256)
+    else trasiga.push(namn)
+  }
+  return { kanda, trasiga }
+}
+
 /** Tar bara bort det som `kopiera` själv har skrivit. */
 async function rensa(mapp: string, nu: Date) {
-  const grans = nu.getTime() - DAGAR.kopia * 24 * 60 * 60 * 1000
-  const behovs = new Set<string>()
   for (const namn of await readdir(mapp)) {
-    if (namn.startsWith(PABORJAD)) await rm(join(mapp, namn), { recursive: true })
-    if (!KOPIA.test(namn)) continue
-    const { gjord, bilder } = await lasInnehall(join(mapp, namn))
-    if (Date.parse(gjord) < grans) await rm(join(mapp, namn), { recursive: true })
-    else for (const b of bilder) behovs.add(b.namn)
+    if (namn.startsWith(PABORJAD) || (KOPIA.test(namn) && tiden(namn) < gransen(nu))) await rm(join(mapp, namn), { recursive: true })
   }
+  const { kanda } = await tidigare(mapp)
   if (!(await finns(join(mapp, 'bilder')))) return
   for (const fil of await readdir(join(mapp, 'bilder'), { recursive: true })) {
-    if (/\.webp(\.ny)?$/.test(fil) && !behovs.has(fil.replaceAll('\\', '/'))) await rm(join(mapp, 'bilder', fil))
+    if (/\.webp(\.ny)?$/.test(fil) && !kanda.has(fil.replaceAll('\\', '/'))) await rm(join(mapp, 'bilder', fil))
   }
 }
 

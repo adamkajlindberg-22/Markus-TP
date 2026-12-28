@@ -25,8 +25,12 @@ export async function avtryck(bild: Buffer, typ: Typ): Promise<Avtryck> {
 
 const skillnad = (a: Avtryck, b: Avtryck) => a.reduce((summa, v, i) => summa + Math.abs(v - b[i]!), 0) / a.length
 
-/** Id för den bild som är samma motiv, eller null om ingen är tillräckligt lik. */
-export function narmast(liten: Avtryck, stora: { id: string; avtryck: Avtryck }[], typ: Typ): string | null {
-  const [bast] = stora.map((s) => ({ id: s.id, hur: skillnad(liten, s.avtryck) })).sort((a, b) => a.hur - b.hur)
-  return bast && bast.hur <= HOGST[typ] ? bast.id : null
+/**
+ * Id för den bild som är samma motiv, eller null om ingen är tillräckligt lik. `andra` är hemmets övriga bilder. Liknar
+ * den stora någon av dem mer hör den dit, till exempel när två hus är nästan lika och det enas original saknas.
+ */
+export function narmast(liten: Avtryck, stora: { id: string; avtryck: Avtryck }[], typ: Typ, andra: Avtryck[] = []): string | null {
+  const [bast] = stora.map((s) => ({ ...s, hur: skillnad(liten, s.avtryck) })).sort((a, b) => a.hur - b.hur)
+  if (!bast || bast.hur > HOGST[typ] || andra.some((a) => skillnad(a, bast.avtryck) <= bast.hur)) return null
+  return bast.id
 }

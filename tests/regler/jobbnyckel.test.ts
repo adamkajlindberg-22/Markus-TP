@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rattNyckel } from '../../lib/jobbnyckel.ts'
+import { nyckelnDuger, rattNyckel } from '../../lib/jobbnyckel.ts'
 
 test('bara den som har nyckeln får köra jobben', () => {
   const nyckel = 'k'.repeat(32)
@@ -14,4 +14,5 @@ test('utan nyckel, eller med en för kort, är vägen stängd', () => {
   assert.equal(rattNyckel('Bearer ', ''), false)
   assert.equal(rattNyckel('Bearer undefined', undefined), false)
   assert.equal(rattNyckel('Bearer kort', 'kort'), false)
+  assert.deepEqual([undefined, '', 'kort', 'k'.repeat(16)].map((n) => nyckelnDuger(n)), [false, false, false, true])
 })

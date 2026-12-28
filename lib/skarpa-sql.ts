@@ -9,8 +9,8 @@ export type Skarpkalla = {
   hamta: () => Promise<Kallhem[]>
   /** Bilden hos Mäklarringen i full storlek. Null om just den saknas. */
   original: (url: string) => Promise<Buffer | null>
-  /** Den lilla bilden som visas i dag. */
-  liten: (fil: string) => Promise<Buffer>
+  /** En bild som sidan visar i dag. */
+  las: (fil: string) => Promise<Buffer>
   /** Lägger den stora i sidans egen lagring och svarar med adressen. */
   spara: (hem: string, data: Buffer) => Promise<string>
   taBort: (filer: string[]) => Promise<void>
@@ -54,13 +54,21 @@ async function bytHem(med: Med, kalla: Skarpkalla, h: Kallhem, sma: Rad[]): Prom
     stora.push(...(await Promise.all(nu)).filter((b) => b !== null))
   }
 
+  const alla: { id: string; typ: Bild['typ']; fil: string }[] = await med(
+    async (db) => (await db.query('select id, typ, fil from listing_images where listing_id = $1', [sma[0]!.hem])).rows,
+  )
+  const visade = new Map<string, { typ: Bild['typ']; avtryck: Buffer }>()
+  for (const b of alla) visade.set(b.id, { typ: b.typ, avtryck: await avtryck(await kalla.las(b.fil), b.typ) })
+
   const uppladdade: string[] = []
   const nya: { rad: Rad; fil: string; bredd: number; hojd: number }[] = []
   const anvanda = new Set<string>()
   try {
     for (const rad of sma.filter((s) => !s.punkter)) {
       const kandidater = stora.filter((s) => s.typ === rad.typ && !anvanda.has(s.id))
-      const id = narmast(await avtryck(await kalla.liten(rad.fil), rad.typ), kandidater, rad.typ)
+      const min = visade.get(rad.id)
+      const andra = [...visade].filter(([id, b]) => id !== rad.id && b.typ === rad.typ).map(([, b]) => b.avtryck)
+      const id = min && narmast(min.avtryck, kandidater, rad.typ, andra)
       const bild = id && (await forminska(stora.find((s) => s.id === id)!.data))
       if (!bild || bild.bredd <= rad.bredd) continue
       anvanda.add(id)

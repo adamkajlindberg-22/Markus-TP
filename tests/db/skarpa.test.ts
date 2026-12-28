@@ -9,6 +9,7 @@ import { fyllMedHem, tillfalligDatabas } from './stod.ts'
 let db: Client
 let stang: () => Promise<void>
 let lagrade: string[]
+const innehall = new Map<string, Buffer>()
 
 before(async () => {
   ;({ db, stang } = await tillfalligDatabas('skarpa'))
@@ -27,7 +28,7 @@ const med = <T>(arbete: (k: Client) => Promise<T>) => arbete(db)
 const bilderna = async (slug = HEM) =>
   (await db.query('select i.* from listing_images i join listings l on l.id = i.listing_id where l.slug = $1 order by typ, ordning', [slug])).rows
 /** Källan har samma bilder som sidan, fast stora och i omvänd ordning. */
-const lasLokal = async (fil: string) => sharp(`public${fil}`).toBuffer()
+const lasLokal = async (fil: string) => innehall.get(fil) ?? sharp(`public${fil}`).toBuffer()
 const kallan = async (slug = HEM): Promise<Kallhem> => {
   const { rows } = await db.query('select kall_id, annonslank, titel from listings where slug = $1', [slug])
   const bilder = (await bilderna(slug)).map((b): Kallbild => ({ id: b.id, url: b.fil, typ: b.typ })).reverse()
@@ -37,10 +38,11 @@ const kor = async (hem: Kallhem[], mer: Partial<Skarpkalla> = {}) =>
   bytTillSkarpa(med, {
     hamta: async () => hem,
     original: async (url) => sharp(`public${url}`).resize({ width: 2400 }).jpeg({ quality: 92 }).toBuffer(),
-    liten: lasLokal,
-    spara: async (id) => {
+    las: lasLokal,
+    spara: async (id, data) => {
       const fil = `/bilder/egna/${id}/${lagrade.length}.webp`
       lagrade.push(fil)
+      innehall.set(fil, data)
       return fil
     },
     taBort: async (filer) => void (lagrade = lagrade.filter((f) => !filer.includes(f))),
@@ -83,6 +85,17 @@ test('en bild som inte finns hos källan, är trasig eller inte är större ligg
   assert.deepEqual(await kor([hem], { original: lasLokal }), { bytta: 0, kvar: SMA })
   assert.deepEqual(await bilderna(), fore)
   assert.deepEqual(lagrade, [])
+})
+
+test('två lika kolonihus förväxlas inte när det enas original saknas, inte heller vid nästa körning', async () => {
+  const hem = await kallan('toftesta-by-39')
+  const gult = '/bilder/hem/toftesta-by-39/3.webp'
+  const utanGult = [{ ...hem, bilder: hem.bilder.filter((b) => b.url !== gult) }]
+  await kor(utanGult)
+  const efter = await bilderna('toftesta-by-39')
+  assert.equal(efter.filter((b) => b.fil.startsWith('/bilder/egna/')).length, efter.length - 1)
+  assert.deepEqual(await kor(utanGult), { bytta: 0, kvar: SMA - efter.length + 1 })
+  assert.ok((await bilderna('toftesta-by-39')).some((b) => b.fil === gult))
 })
 
 test('byter mäklaren bild under tiden gäller mäklarens, och går något fel städas det uppladdade bort', async () => {

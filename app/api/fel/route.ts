@@ -1,7 +1,7 @@
 import { med } from '@/lib/databas.ts'
 import { tvatta } from '@/lib/felrapport.ts'
-import { innanforGransen } from '@/lib/grans.ts'
-import { lasJson } from '@/lib/http.ts'
+import { farRapportera } from '@/lib/grans.ts'
+import { avsandare, lasJson } from '@/lib/http.ts'
 import { larma } from '@/lib/larm.ts'
 
 const text = (v: unknown, langst: number) => (typeof v === 'string' ? v.slice(0, langst) : '')
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const data = await lasJson(req)
   if (!(data instanceof Response) && text(data.text, 1)) {
     try {
-      if (await med((db) => innanforGransen(db, 'fel', 'alla', 60, '1 hour'))) {
+      if (await med((db) => farRapportera(db, avsandare(req.headers)))) {
         const fel = Object.assign(new Error(tvatta(text(data.text, 500))), {
           name: text(data.namn, 60) || 'Error',
           stack: text(data.stack, 5000),

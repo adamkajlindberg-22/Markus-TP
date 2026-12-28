@@ -8,8 +8,9 @@ import { kopiera } from './kopior.ts'
 const mapp = process.argv[2] ?? fileURLToPath(new URL('../kopior', import.meta.url))
 
 await medDatabas(async (db) => {
-  const { namn, rader, bilder } = await kopiera(db, bildlager(serverklient()), mapp)
+  const { namn, rader, bilder, trasiga } = await kopiera(db, bildlager(serverklient()), mapp)
   console.log(`Kopian ${namn} är klar med ${rader} rader och ${bilder} bilder.\nDen ligger i ${mapp} och innehåller personuppgifter, så förvara den krypterat.`)
+  if (trasiga.length) console.error(`De här äldre kopiorna går inte att läsa: ${trasiga.join(', ')}`)
 }, { hellre: 'KOPIA_DATABAS' }).catch((fel: Error) => {
   console.error(`Det gick inte. ${fel.message}`)
   process.exitCode = 1

@@ -1,4 +1,4 @@
-import { baraDator, expect, ga, test } from './stod.ts'
+import { baraDator, expect, ga, medMinne, minnet, test } from './stod.ts'
 
 test('integritetssidan säger vad som sparas, varför och hur länge, och är märkt som utkast', async ({ page }) => {
   await ga(page, '/')
@@ -15,6 +15,9 @@ test('integritetssidan säger vad som sparas, varför och hur länge, och är m�
   ] as const) {
     await expect(page.getByRole('region', { name: rubrik, exact: true })).toContainText(tid)
   }
+  await expect(page.getByRole('region', { name: 'Konto och det du sparar' })).toContainText('namn')
+  await expect(page.getByRole('region', { name: 'Skydd mot skräppost' })).toContainText('mejladress')
+  await expect(page.getByRole('region', { name: 'I din webbläsare' })).toContainText('Är du inloggad')
   await expect(page.getByRole('link', { name: 'Integritetsskyddsmyndigheten' })).toHaveAttribute('href', /^https:\/\/www\.imy\.se\//)
 })
 
@@ -82,4 +85,13 @@ test('felrapporter från webbläsaren tas emot utan att svara med något', async
     const svar = await request.post('/api/fel', { data })
     expect([svar.status(), await svar.text()]).toEqual([204, ''])
   }
+})
+
+test('den som bara har antecknat eller svept kan också radera det', async ({ page }) => {
+  await medMinne(page, { notes: { 'boulevarden-27': 'Hög hyra' }, nope: ['boulevarden-46'] })
+  await ga(page, '/konto')
+  await page.getByRole('button', { name: 'Radera allt sparat' }).click()
+  await page.getByRole('button', { name: 'Tryck igen för att radera allt' }).click()
+  await expect(page.getByText('Allt i den här webbläsaren är raderat')).toBeVisible()
+  expect(await minnet(page)).toMatchObject({ notes: {}, nope: [] })
 })

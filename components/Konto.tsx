@@ -118,7 +118,7 @@ export function Konto() {
             )}
           </p>
         </div>
-        {(konto || profil || sparade > 0) && <Uppgifter inloggad={Boolean(konto && !konto.utgangen)} />}
+        {klar && <Uppgifter inloggad={Boolean(konto && !konto.utgangen)} />}
         <p>
           <Link className="link" href="/integritet">
             Så hanteras dina uppgifter
