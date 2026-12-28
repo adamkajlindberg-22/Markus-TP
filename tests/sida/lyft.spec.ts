@@ -35,7 +35,11 @@ test('den som stänger helskärmen på en annan bild ser samma bild i bildspelet
 test('planritningen går att förstora', async ({ page }) => {
   await ga(page, '/hem/stationsvagen-12')
   await page.getByRole('button', { name: 'Visa planritningen i helskärm' }).click()
-  await expect(page.getByRole('dialog').getByRole('img', { name: /Planritning/ })).toBeVisible()
+  const plan = page.getByRole('dialog').getByRole('img', { name: /Planritning/ })
+  await expect(plan).toBeVisible()
+  // Ritningen får all höjd mellan raden överst och texten underst.
+  const [bild, rad] = [await plan.boundingBox(), await page.locator('.hel-rad').boundingBox()]
+  expect(Math.round(bild!.height)).toBe(Math.round(rad!.height))
 })
 
 test('på mobilen följer pris och bokning med tills rutan med samma sak syns', async ({ page, isMobile }) => {
