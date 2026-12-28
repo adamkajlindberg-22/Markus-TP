@@ -1,4 +1,4 @@
-:HL["/Markus-TP/_next/static/chunks/1z893xegaxols.css","style"]
+:HL["/Markus-TP/_next/static/chunks/18_1twvim9y_s.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":64,"c":"$Q2"}]]
-0:{"b":"1fgFsm-z_mYpj2xvq68xh","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
+0:{"b":"p1HZuzj9fEuKtHsgGIFSI","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
