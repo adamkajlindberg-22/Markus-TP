@@ -17,7 +17,9 @@ const LAS_SQL = `
 
 const las = async (db: Koppling): Promise<Kontominne> => (await db.query(LAS_SQL)).rows[0]
 
-const PROFIL_SQL = 'insert into profiles (id) values ($1) on conflict (id) do nothing'
+/** Skapar profilen första gången och minns sedan vilken dag kontot senast användes. */
+const PROFIL_SQL = `insert into profiles as p (id) values ($1)
+  on conflict (id) do update set senast_anvand = current_date where p.senast_anvand < current_date`
 
 async function skriv(db: Koppling, id: string, a: Andring) {
   switch (a.t) {
@@ -121,6 +123,7 @@ const UPPGIFTER_SQL = `
   select
     (select namn from profiles) as namn,
     (select onskemal from profiles) as onskemal,
+    (select to_char(senast_anvand, 'YYYY-MM-DD') from profiles) as "kontotAnvantSenast",
     coalesce((select json_agg(json_build_object('hem', l.titel, 'adress', l.slug, 'sparad', s.sparad, 'anteckning', s.anteckning) order by s.sparad)
       from saved_listings s join listings l on l.id = s.listing_id), '[]') as "sparadeHem",
     coalesce((select json_agg(json_build_object('hem', l.titel, 'adress', l.slug, 'gillar', s.gillar, 'tid', s.skapad) order by s.skapad)

@@ -1,6 +1,7 @@
 import { med } from '@/lib/databas.ts'
 import { innanforGransen } from '@/lib/grans.ts'
 import { avsandare, lasJson, svara } from '@/lib/http.ts'
+import { larma } from '@/lib/larm.ts'
 import { minRumsnyckel } from '@/lib/rumskaka.ts'
 import { skapaRum } from '@/lib/sveprum-sql.ts'
 
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     const nyckel = await minRumsnyckel()
     return svara({ kod: await med((db) => skapaRum(db, nyckel)) })
   } catch (fel) {
-    console.error('Sveprummet gick inte att skapa', fel)
+    larma('Sveprummet gick inte att skapa', fel)
     return svara({ fel: 'Det gick inte att skapa rummet just nu. Försök igen om en stund.' }, 503)
   }
 }

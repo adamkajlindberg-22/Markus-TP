@@ -147,6 +147,9 @@ export function LoggaIn() {
             {pagar ? 'Skickar' : 'Skicka inloggningsmejl'}
           </button>
         </form>
+        <Link className="link" href="/integritet">
+          Så hanteras dina uppgifter
+        </Link>
       </div>
     )
   }

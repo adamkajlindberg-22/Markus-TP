@@ -29,7 +29,8 @@ export type Kalkyl = {
 /**
  * Månadskostnad enligt reglerna från 1 april 2026: 2 procent amortering över 70 procents
  * belåning, 1 procent över 50 procent. Ränteavdraget är 30 procent upp till 100 000 kr per år
- * och 21 procent på resten. Stäm av med Finansinspektionen före lansering.
+ * och 21 procent på resten. Amorteringen följer lagen (2026:226) och avdragen Skatteverkets sida om ränteutgifter.
+ * Kontrollerat i december 2026.
  */
 export function rakna(u: Underlag & { pris: number }): Kalkyl
 export function rakna(u: Underlag): Kalkyl | null

@@ -1,9 +1,12 @@
 'use client'
+import { useEffect } from 'react'
+import { rapportera } from '@/components/rapportera'
 import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import './globals.css'
 
 /** Visas om till och med sidhuvudet misslyckas, till exempel när databasen aldrig har svarat. */
-export default function StortFel({ retry }: { error: unknown; retry: () => void }) {
+export default function StortFel({ error, retry }: { error: unknown; retry: () => void }) {
+  useEffect(() => rapportera(error), [error])
   return (
     <html lang="sv">
       <body>

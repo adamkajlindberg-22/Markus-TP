@@ -5,6 +5,7 @@ import { med } from '@/lib/databas.ts'
 import { innanforGransen } from '@/lib/grans.ts'
 import { avsandare, lasJson, svara } from '@/lib/http.ts'
 import { kravInloggning } from '@/lib/inloggning.ts'
+import { larma } from '@/lib/larm.ts'
 import { mejlaMarkus } from '@/lib/post.ts'
 import { visaAndringen } from '@/lib/visa-andringen.ts'
 
@@ -15,7 +16,7 @@ async function avsandarkonto(req: Request) {
     const vem = await kravInloggning()
     return vem instanceof Response ? null : vem.id
   } catch (fel) {
-    console.error('Inloggningen gick inte att läsa', fel)
+    larma('Inloggningen gick inte att läsa', fel)
     return null
   }
 }
@@ -41,20 +42,20 @@ export async function POST(req: Request) {
       return svara({ fel: 'Tiden går inte att välja.', falt: { visning } }, 409)
     }
   } catch (fel) {
-    console.error('Anmälan gick inte att spara', fel)
+    larma('Anmälan gick inte att spara', fel)
     return svara({ fel: 'Det gick inte att skicka just nu.' }, 503)
   }
 
   // Härifrån är anmälan i säkerhet. Går mejlet inte iväg nu skickas det vid nästa anmälan eller omtag.
   after(async () => {
     const { fel } = await med((db) => mejlaResten(db, mejlaMarkus))
-    for (const f of fel) console.error('En anmälan väntar fortfarande på att mejlas', f)
+    for (const f of fel) larma('En anmälan väntar fortfarande på att mejlas', f)
   })
   try {
     await med((db) => mejlaAnmalan(db, anmalan.id, mejlaMarkus))
     return svara({ mejlad: true })
   } catch (fel) {
-    console.error('Anmälan är sparad men gick inte att mejla', fel)
+    larma('Anmälan är sparad men gick inte att mejla', fel)
     return svara({ mejlad: false })
   }
 }

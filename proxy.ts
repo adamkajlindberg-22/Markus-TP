@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { KAKA } from './lib/kaka.ts'
+import { larma } from './lib/larm.ts'
 
 /** Förnyar mäklarens inloggning innan en sida under /admin visas, eftersom sidorna själva inte kan skriva kakor. */
 export async function proxy(req: NextRequest) {
@@ -22,7 +23,7 @@ export async function proxy(req: NextRequest) {
   try {
     await auth.getSession()
   } catch (fel) {
-    console.error('Inloggningen gick inte att förnya', fel)
+    larma('Inloggningen gick inte att förnya', fel)
   }
   return svar
 }

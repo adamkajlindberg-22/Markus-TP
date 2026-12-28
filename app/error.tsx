@@ -1,7 +1,10 @@
 'use client'
+import { useEffect } from 'react'
+import { rapportera } from '@/components/rapportera'
 import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 
-export default function Fel({ retry }: { error: unknown; retry: () => void }) {
+export default function Fel({ error, retry }: { error: unknown; retry: () => void }) {
+  useEffect(() => rapportera(error), [error])
   return (
     <div className="pg">
       <h1>Sidan gick inte att visa</h1>

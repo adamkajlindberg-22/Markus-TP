@@ -98,6 +98,47 @@ Sidorna läses av `lib/maklarringen.ts`. Bygger Mäklarringen om sin sida stoppa
 tydligt besked, och den filen behöver ändras. Bara det sidan behöver läses ut. Spara inte Mäklarringens
 sidor som testfiler, utan skriv egna exempel.
 
+## Skarpa bilder
+
+```bash
+npm run bilder:skarpa
+```
+
+Byter startuppgifternas små bilder mot samma bilder i original hos Mäklarringen. De känns igen på innehållet
+(`lib/skarpa.ts`), förminskas till högst 2000 punkter och läggs i bildlagringen. Bilder som inte går att para ihop
+säkert ligger kvar som de är. De stora bilderna får inte läggas i git eller i testversionen förrän Mäklarringen har
+sagt ja.
+
+## Säkerhetskopior
+
+```bash
+npm run kopia
+npm run kopia:aterstall -- kopior/<kopians namn>
+```
+
+`kopia` sparar databasen och de uppladdade bilderna i mappen `kopior/`, som git aldrig tar med. Skriv en egen mapp
+sist för att spara någon annanstans. Kopian innehåller personuppgifter, så förvara den krypterat. Kopior äldre än 30
+dagar tas bort när en ny är klar. Supabases egna kopior tar inte med bilderna, så den här behövs också.
+
+`kopia:aterstall` fyller en ny, tom databas där migreringarna är körda, och vägrar röra en som har innehåll. Kopian
+kontrolleras först, och efteråt räknas raderna i varje tabell. Konton och anmälningar som har raderats sedan kopian
+gjordes kommer tillbaka och måste raderas igen.
+
+Kommandona behöver `pg_dump` och `psql` av samma version som databasen eller senare. I Supabase fungerar inte
+Transaction pooler för kopior. Sätt `KOPIA_DATABAS` till adressen under Session pooler.
+
+## Radering, besök och fel
+
+- **Radering.** Tiderna står i `lib/gallring.ts` och styr både den automatiska raderingen och texten på
+  `/integritet`. Ändras de där ändras båda.
+- **Besök.** Sidan räknar hur många gånger varje hem öppnas per dag och sparar inget om vem det var. Inga kakor
+  behövs. Mäklarens egna besök och kända robotar räknas inte. Siffrorna finns under `/admin/besok`.
+- **Fel** skrivs i serverns logg. Med `SENTRY_DSN` satt skickas de också till Sentry, som mejlar. Mejladresser,
+  telefonnummer och databasens rader tvättas bort först (`lib/felrapport.ts`), och samma fel skickas högst en gång
+  var tionde minut. Använd `larma` i `lib/larm.ts` i stället för `console.error`.
+- **Hälsokontroll.** `/api/halsa` svarar 200 när databasen svarar och jobben har körts de senaste 20 minuterna,
+  annars 503. Låt en tjänst som bevakar sidor fråga den, eftersom sidan inte kan larma om den själv är nere.
+
 ## Testversionen på GitHub Pages
 
 `npm run testversion` bygger en kopia av besökarens sida till mappen `testversion/`, och `npm run test:testversion`
@@ -145,7 +186,7 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 | `data/` | Hemmen och husen som läses in i databasen |
 | `supabase/migrations/` | Databasens tabeller och behörighet |
 | `supabase/mallar/` | Inloggningsmejlet |
-| `scripts/` | Lokal databas och inloggning, tabeller och import |
+| `scripts/` | Lokal databas och inloggning, tabeller, import och säkerhetskopior |
 | `tests/` | Alla tester |
 
 - **Behörighet.** Radbaserad behörighet är på för alla tabeller. Hemmen läses med den öppna rollen
@@ -160,7 +201,7 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   (`components/minnet.ts`). Vid första inloggningen slås båda sidor ihop (`slaIhop` i `lib/konto.ts`).
   En flik i taget pratar med kontot. Ändras samma anteckning på två enheter gäller den som skickas sist.
 - **Anmälningar** sparas i `leads` innan de mejlas till `ANMALAN_TILL`. Går mejlet inte iväg får
-  besökaren veta det. Servern försöker igen när den startar och sedan var femte minut
+  besökaren veta det. Servern försöker igen var femte minut
   (`lib/bevaka.ts`), och `npm run anmalningar:skicka` gör det för hand.
 - **Skräppost.** Ett dolt fält stoppar robotar. Dessutom finns gränser per timme: tio anmälningar per
   avsändare, fem inloggningsmejl per adress och tio försök per kod.
@@ -171,6 +212,10 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   `/bilder/egna/`.
 - **Kartan** ritas som en inbäddad bild vars färger styrs av stilmallen. Tiden på dygnet räknas ut i
   `lib/dygn.ts` från solens läge över Täby. Solbanan är en förenkling och tar inte hänsyn till skuggor.
+- **Jobben** i `lib/bevaka.ts` skickar det som väntar, mejlar nya hem, raderar gammalt och hämtar hem. Servern kör dem
+  själv var femte minut. Är `CRON_SECRET` satt väntar den i stället på att någon anropar `/api/jobb` med nyckeln.
+- **Innehållsregler.** Webbläsaren får bara hämta skript, bilder och annat från sidans egen adress
+  (`next.config.ts`). Ska sidan visa något utifrån måste adressen läggas till där.
 - **Gamla länkar** som `/#hem-boulevarden-51` leder till `/hem/boulevarden-51`.
 
 ## Inför lansering
@@ -184,21 +229,23 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
   särskilt att radera ett konto, eftersom det tar bort en rad i Supabases egen tabell `auth.users`.
 - **Nätadresser.** Gränserna för antal försök läser `x-forwarded-for`. Driftmiljön måste skriva över
   det värdet, annars kan avsändaren hitta på det.
-- **Hämtningen.** Mäklarringen behöver godkänna att hemmen hämtas till en egen sida. Servern måste nå
-  `www.maklarringen.se` och `api.maklarringen.se`. Sätt sedan `HAMTA_HEM=ja`. Stänger driftmiljön av
-  servern när ingen besöker sidan måste den köra `npm run hem:hamta` regelbundet i stället. Då syns
-  ändringarna inom fem minuter.
-- **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja. Stänger
-  driftmiljön av servern när ingen besöker sidan måste den köra `npm run anmalningar:skicka`
-  regelbundet, annars kan en försenad anmälan bli liggande.
+- **Jobben.** Hos Vercel somnar servern mellan besöken. Sätt därför `CRON_SECRET` till ett långt slumpat värde, till
+  exempel från `openssl rand -hex 32`. Schemat i `vercel.json` anropar då `/api/jobb` var femte minut. Det kräver
+  Vercel Pro. Kontrollera efteråt att `/api/halsa` svarar 200. Regionen är Stockholm, så lägg databasen där också.
+- **Hämtningen.** Mäklarringen behöver godkänna att hemmen och bilderna hämtas till en egen sida. Servern måste nå
+  `www.maklarringen.se` och `api.maklarringen.se`. Sätt sedan `HAMTA_HEM=ja`. Ändringar syns inom fem minuter.
+- **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja.
 - **Mejl om nya hem.** Sätt `SKICKA_BEVAKNINGAR=ja` först när Mäklarringen har godkänt utskicken. Tills
   dess står det på Mitt konto att utskicken inte är i gång.
-  Stänger driftmiljön av servern när ingen besöker sidan måste den köra `npm run bevakningar:skicka`
-  regelbundet.
-- **Integritet.** Texten vid formuläret, integritetstexten och hur länge anmälningar sparas ska
-  godkännas av Mäklarringen innan formulären tar emot riktiga uppgifter. Inget raderas automatiskt än.
-- Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` ska stämmas av med Finansinspektionen och
-  Skatteverket.
+- **Integritet.** `/integritet` är ett utkast. Mäklarringen ska godkänna texten, tiderna i `lib/gallring.ts` och
+  texten vid formuläret innan formulären tar emot riktiga uppgifter. Fyll sedan i det som är "Ej angivet" och ta bort
+  rutan om utkast i `app/integritet/page.tsx`.
+- **Fel.** Skapa projektet i Sentry med lagring i EU, sätt `SENTRY_DSN` och slå på mejl vid nya fel. Anropa sedan
+  `/api/halsa` med en databas som är nere, i testmiljön, och se att mejlet kommer fram.
+- **Säkerhetskopior.** Bestäm vem som kör `npm run kopia`, hur ofta och var kopiorna förvaras. Prova att återställa en
+  till ett tomt projekt innan sidan öppnas.
+- Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` är kontrollerade i december 2026 mot lagen
+  (2026:226) och Skatteverket. Kontrollera dem igen när de ändras.
 - Startbilden och bilden till "Högst upp i Täby Park" är AI-bearbetade efter ett foto av
   Wafflelover2025 på Wikimedia Commons, CC BY-SA 4.0. Källan måste stå kvar så länge bilderna används.
   Byt dem mot riktiga foton före lansering.

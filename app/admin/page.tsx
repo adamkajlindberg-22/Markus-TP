@@ -53,6 +53,9 @@ export default async function Adminsida() {
         <Link className="btn line" href="/admin/ej-annonserade">
           Hem som inte annonseras
         </Link>
+        <Link className="btn line" href="/admin/besok">
+          Se besöken
+        </Link>
       </div>
       <Hamtning hamtning={hamtning} senastLyckad={senastLyckad} />
       <Lista rubrik="Utkast" hem={hem.filter((h) => !h.syns)} />

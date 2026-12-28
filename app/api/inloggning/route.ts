@@ -4,6 +4,7 @@ import { med } from '@/lib/databas.ts'
 import { innanforGransen } from '@/lib/grans.ts'
 import { avsandare, lasJson, svara } from '@/lib/http.ts'
 import { glomInloggning, inloggningstjanst, markeraInloggad } from '@/lib/inloggning.ts'
+import { larma } from '@/lib/larm.ts'
 
 const VANTA = 'Det har blivit många försök. Vänta en timme och försök igen.'
 const STRUL = 'Det gick inte just nu. Försök igen om en stund.'
@@ -20,7 +21,7 @@ function tolka(fel: AuthError, text: string) {
     return svara({ fel: 'Vi har nyss skickat ett mejl. Vänta en minut och försök igen.' }, 429)
   }
   if (fel.status && fel.status >= 400 && fel.status < 500) return svara({ fel: text }, 400)
-  console.error('Inloggningstjänsten svarade med ett fel', fel)
+  larma('Inloggningstjänsten svarade med ett fel', fel)
   return svara({ fel: STRUL }, 503)
 }
 
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     await markeraInloggad(svar.user.id)
     return svara({})
   } catch (fel) {
-    console.error('Inloggningen misslyckades', fel)
+    larma('Inloggningen misslyckades', fel)
     return svara({ fel: STRUL }, 503)
   }
 }
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
 export async function DELETE() {
   try {
     const { error } = await (await inloggningstjanst()).signOut({ scope: 'local' })
-    if (error) console.error('Utloggningen nådde inte inloggningstjänsten', error)
+    if (error) larma('Utloggningen nådde inte inloggningstjänsten', error)
   } finally {
     await glomInloggning()
   }

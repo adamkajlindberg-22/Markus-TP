@@ -8,6 +8,8 @@ next-env.d.ts
 .testversion/
 /testversion/
 .lokal-db/
+# Säkerhetskopior innehåller personuppgifter.
+/kopior/
 .lokal-konto/
 test-results/
 playwright-report/

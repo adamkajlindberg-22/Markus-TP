@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { datum } from '@/lib/format.ts'
-import { INTEGRITETSPOLICY, MAKLARRINGEN, MEJL, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
+import { MAKLARRINGEN, MEJL, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 
 export function Fot({ kontrollerad }: { kontrollerad: string | null }) {
   return (
@@ -30,9 +30,7 @@ export function Fot({ kontrollerad }: { kontrollerad: string | null }) {
           </a>
         </li>
         <li>
-          <a href={INTEGRITETSPOLICY} target="_blank" rel="noopener">
-            Integritetspolicy
-          </a>
+          <Link href="/integritet">Så hanteras dina uppgifter</Link>
         </li>
       </ul>
       <small>

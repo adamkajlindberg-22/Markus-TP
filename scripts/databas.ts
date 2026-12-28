@@ -150,14 +150,15 @@ export async function importera(db: Client, { hem, hus }: Datafiler) {
 }
 
 /** Öppnar databasen i DATABASE_URL, kör arbetet och stänger. För kommandona i package.json. */
-export async function medDatabas(arbete: (db: Client, url: URL) => Promise<void>) {
+export async function medDatabas(arbete: (db: Client, url: URL) => Promise<void>, { hellre }: { hellre?: string } = {}) {
   const { Client } = await import('pg')
   try {
     process.loadEnvFile(new URL('.env', rot))
   } catch {
     // Utan .env används miljövariabler som redan är satta.
   }
-  const adress = process.env.DATABASE_URL
+  // Vissa kommandon behöver en annan väg till samma databas. Finns den inte används den vanliga.
+  const adress = (hellre && process.env[hellre]) || process.env.DATABASE_URL
   if (!adress) {
     console.error('DATABASE_URL saknas. Kopiera .env.example till .env och fyll i den.')
     process.exit(1)

@@ -1,6 +1,7 @@
 import { avregistrera } from '@/lib/bevakning-sql.ts'
 import { med } from '@/lib/databas.ts'
 import { arUuid, svara } from '@/lib/http.ts'
+import { larma } from '@/lib/larm.ts'
 
 /**
  * Stänger av mejl om nya hem. Anropas av avregistreringssidan och av mejlprogram med egen avregistreringsknapp
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   try {
     if (!arUuid(nyckel) || !(await med((db) => avregistrera(db, nyckel)))) return svara({ fel: 'Länken fungerar inte.' }, 404)
   } catch (fel) {
-    console.error('Avregistreringen gick inte att spara', fel)
+    larma('Avregistreringen gick inte att spara', fel)
     return svara({ fel: 'Det gick inte att stänga av mejlen just nu.' }, 503)
   }
   // Ett vanligt formulär kommer från någon som har stängt av skript i webbläsaren.

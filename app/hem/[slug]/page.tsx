@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Hemmet, bilderna } from '@/components/Hemmet'
 import { Rutnat } from '@/components/Kort'
+import { RaknaBesok } from '@/components/RaknaBesok'
 import { Tillbaka } from '@/components/Tillbaka'
 import { namn, sokbeskrivning } from '@/lib/format.ts'
 import { allaHem, hemmet } from '@/lib/hem-data.ts'
@@ -37,6 +38,7 @@ export default async function Hemsida({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(strukturerad).replace(/</g, '\\u003c') }}
       />
+      <RaknaBesok hem={h.slug} />
       <Tillbaka />
       <Hemmet hem={h} />
       <section className="sec" style={{ paddingTop: 0 }}>

@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { lasAnmalan, MAX_MEDDELANDE, type Falt, type Falttext } from '@/lib/anmalan.ts'
-import { INTEGRITETSPOLICY, TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
+import { TELEFON, TELEFONLANK } from '@/lib/kontakt.ts'
 import { mejllank, type Utkast } from '@/lib/mejl.ts'
-import { TESTVERSION } from '@/lib/testversion.ts'
+import { BAS, TESTVERSION } from '@/lib/testversion.ts'
 import { kommande, stor, tid } from '@/lib/tid.ts'
 import { Ikon } from './Ikon'
 import { useKonto, useMinne } from './minnet'
@@ -216,8 +216,9 @@ export function Anmalningsruta({ utkast, stang }: { utkast: Utkast; stang: () =>
               </label>
               {besked('samtycke')}
               <p className="note">
-                <a href={INTEGRITETSPOLICY} target="_blank" rel="noopener">
-                  Så hanterar Mäklarringen personuppgifter
+                {/* I en ny flik, så att det som redan är ifyllt inte försvinner. */}
+                <a href={`${BAS}/integritet`} target="_blank" rel="noopener">
+                  Så hanteras dina uppgifter
                 </a>
               </p>
             </div>

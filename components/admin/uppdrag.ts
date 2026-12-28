@@ -11,6 +11,8 @@ const INGET_NAT = 'Det gick inte att spara. Kontrollera uppkopplingen och förs�
 export async function skicka(adress: string, init: RequestInit): Promise<Svar> {
   try {
     const svar = await fetch(adress, { method: 'POST', ...init })
+    // Driften kan säga nej till en för stor fil innan den når sidan, och svarar då inte med JSON.
+    if (svar.status === 413) return { ok: false, fel: 'Filen är för stor för att skickas.' }
     const data = await svar.json()
     if (svar.ok) return { ok: true, id: data.id }
     return { ok: false, fel: svar.status === 401 ? UTLOGGAD : (data.fel ?? INGET_NAT), falt: data.falt, krock: data.krock }

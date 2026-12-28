@@ -2,6 +2,7 @@ import { bevakningar, sattBevakning, type Bevakningsval } from '@/lib/bevakning-
 import { med } from '@/lib/databas.ts'
 import { lasJson, svara } from '@/lib/http.ts'
 import { kontotFinnsInte, kravInloggning, saknarAnvandare } from '@/lib/inloggning.ts'
+import { larma } from '@/lib/larm.ts'
 import { arObjekt, lasFilter } from '@/lib/minne.ts'
 
 /** Slår på eller av mejl om nya hem, `{ id, filter, pa }` eller `{ id, smak: true, pa }`. Svarar med allt som är på. */
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
     return svara(await med((db) => bevakningar(db, vem.id)))
   } catch (fel) {
     if (saknarAnvandare(fel)) return kontotFinnsInte()
-    console.error('Bevakningen gick inte att spara', fel)
+    larma('Bevakningen gick inte att spara', fel)
     return svara({ fel: 'Det gick inte att spara.' }, 503)
   }
 }

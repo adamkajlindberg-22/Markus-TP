@@ -20,6 +20,8 @@
     "konto:stopp": "node scripts/lokal-konto.ts stop",
     "hem:hamta": "node --conditions=react-server scripts/hamta-hem.ts",
     "bilder:skarpa": "node scripts/skarpa-bilder.ts",
+    "kopia": "node scripts/kopia.ts",
+    "kopia:aterstall": "node scripts/kopia-aterstall.ts",
     "maklare": "node scripts/maklare.ts",
     "testversion": "node scripts/testversion.ts",
     "anmalningar:skicka": "node scripts/skicka-anmalningar.ts",

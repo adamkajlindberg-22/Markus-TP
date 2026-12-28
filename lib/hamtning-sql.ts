@@ -1,5 +1,6 @@
 import type { Koppling } from './hem-sql.ts'
 import { Hamtfel, granska, skillnad, type Kallbild, type Kallhem, type Kallvisning, type Senast } from './hamtning.ts'
+import { larma } from './larm.ts'
 import { FALT, PLANRITNING, altText, skapaSlug, type Hemfalt } from './maklare.ts'
 import { kolumner, lokalTid, skrivFalt } from './maklare-sql.ts'
 
@@ -93,10 +94,10 @@ export async function korHamtning(med: Med, kalla: Kalla): Promise<Resultat | { 
     return await med((db) => iTransaktion(db, () => skriv(db, nr, planer)))
   } catch (orsak) {
     const text = orsak instanceof Hamtfel ? orsak.message : OVANTAT
-    if (!(orsak instanceof Hamtfel)) console.error('Hämtningen från Mäklarringen misslyckades', orsak)
+    if (!(orsak instanceof Hamtfel)) larma('Hämtningen från Mäklarringen misslyckades', orsak)
     // Inget av det här får dölja det ursprungliga felet.
-    await kalla.taBort(uppladdade).catch((fel) => console.error('Uppladdade bilder gick inte att ta bort', fel))
-    await med((db) => misslyckades(db, nr, text, kalla.varna)).catch((fel) => console.error('Felet gick inte att spara eller mejla', fel))
+    await kalla.taBort(uppladdade).catch((fel) => larma('Uppladdade bilder gick inte att ta bort', fel))
+    await med((db) => misslyckades(db, nr, text, kalla.varna)).catch((fel) => larma('Felet gick inte att spara eller mejla', fel))
     return { fel: text }
   }
 }
@@ -226,7 +227,7 @@ export async function stangAvbrutna(med: Med, varna: Kalla['varna']): Promise<vo
       for (const { id } of rows) await varnaForst(db, id, AVBROTS, varna)
     })
   } catch (fel) {
-    console.error('En avbruten hämtning gick inte att avsluta', fel)
+    larma('En avbruten hämtning gick inte att avsluta', fel)
   }
 }
 

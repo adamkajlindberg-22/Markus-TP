@@ -409,6 +409,26 @@ html{scroll-padding-top:70px}
 .bknappar{grid-column:1/-1;max-width:none;justify-content:flex-start}.bknappar .link{margin-left:auto}
 .publ{padding:18px 20px}.val3 button{padding:0 14px}
 }
+.integritet{max-width:860px;margin:0 auto}
+.integritet section{margin-top:44px}.integritet h2{font-size:28px;margin-bottom:12px}
+.integritet section p{max-width:46em}.integritet .fact+p{margin-top:16px}
+.integritet .fact{max-width:none}.integritet .priv{min-height:0}
+.adminsida>h2{font-size:28px;margin:40px 0 8px}
+.siffror{border-collapse:collapse;width:100%;margin-bottom:22px;font-variant-numeric:tabular-nums}
+.siffror th,.siffror td{border-top:1px solid var(--line);padding:11px 0 11px 14px;text-align:right;vertical-align:baseline}
+.siffror thead th{border-top:0;color:var(--mute);font-weight:400;font-size:15px;white-space:nowrap}
+.siffror th:first-child{text-align:left;padding-left:0;font-weight:400;overflow-wrap:anywhere}
+.siffror tbody a{display:inline-block;min-height:24px}
+.diagram{margin-bottom:14px}
+.diagram .avlast{margin-bottom:26px}.diagram .avlast b{font-weight:600;font-size:22px;margin-right:6px}
+.diagram .yta{position:relative;height:200px}
+.diagram .linje{position:absolute;left:0;right:0;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--mute)}
+.diagram .linje:not(:first-child){pointer-events:none}
+.diagram .staplar{position:absolute;inset:0 0 0 40px;display:flex;touch-action:pan-y;cursor:pointer}
+.diagram .staplar span{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+.diagram .staplar i{width:calc(100% - 2px);max-width:22px;background:var(--accent);opacity:.62;border-radius:4px 4px 0 0}
+.diagram .staplar .on i{opacity:1}
+.diagram .skala{display:flex;justify-content:space-between;margin:8px 0 0 40px;font-size:13px;color:var(--mute)}
 /* inför visningen */
 .papper{display:none}
 .utskrift section{margin-top:40px}.utskrift h2{font-size:28px;margin-bottom:14px}.utskrift>.note{margin-top:32px}

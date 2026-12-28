@@ -1,5 +1,6 @@
 import { med } from '@/lib/databas.ts'
 import { lasJson, svara } from '@/lib/http.ts'
+import { larma } from '@/lib/larm.ts'
 import { minRumsnyckel, rumsnyckel } from '@/lib/rumskaka.ts'
 import { KODEN, gaMed, lamnaRum, oppnaRum, svepaIRum, type Rumsvar } from '@/lib/sveprum-sql.ts'
 
@@ -11,7 +12,7 @@ async function forsok(gor: () => Promise<Response>) {
   try {
     return await gor()
   } catch (fel) {
-    console.error('Sveprummet gick inte att nå', fel)
+    larma('Sveprummet gick inte att nå', fel)
     return svara({ fel: 'Det gick inte att nå rummet just nu.' }, 503)
   }
 }

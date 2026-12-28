@@ -2,6 +2,7 @@ import { laggUpp, taBortFiler } from '@/lib/bildlager.ts'
 import { med } from '@/lib/databas.ts'
 import { forminska } from '@/lib/forminska.ts'
 import { arUuid, svara } from '@/lib/http.ts'
+import { larma } from '@/lib/larm.ts'
 import { laggTillBild } from '@/lib/maklare-sql.ts'
 import { kravMaklareApi } from '@/lib/vakt.ts'
 import { visaAndringen } from '@/lib/visa-andringen.ts'
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       throw fel
     }
   } catch (fel) {
-    console.error('Bilden gick inte att spara', fel)
+    larma('Bilden gick inte att spara', fel)
     return svara({ fel: 'Bilden gick inte att spara just nu.' }, 503)
   }
 }

@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { isIP } from 'node:net'
 import { avsandare, svara } from './http.ts'
 import { KAKA, KONTOKAKA } from './kaka.ts'
+import { larma } from './larm.ts'
 
 const ETT_AR = 365 * 24 * 60 * 60
 
@@ -52,7 +53,7 @@ export async function kravInloggning(): Promise<Inloggad | Response> {
   if (!error) return utloggad()
   if (error.code === 'user_not_found') return kontotFinnsInte()
   if (tydligtNej(error)) return utloggad()
-  console.error('Inloggningstjänsten svarar inte som den ska', error)
+  larma('Inloggningstjänsten svarar inte som den ska', error)
   return svara({ fel: 'Kontot går inte att nå just nu.' }, 503)
 }
 

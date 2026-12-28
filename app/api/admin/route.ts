@@ -5,6 +5,7 @@ import { raderaDolt, sparaDolt } from '@/lib/ej-annonserade-sql.ts'
 import { lasDolt } from '@/lib/ej-annonserade.ts'
 import { hamtaHem } from '@/lib/hamta.ts'
 import { arUuid, lasJson, svara } from '@/lib/http.ts'
+import { larma } from '@/lib/larm.ts'
 import {
   foljKallan, laggTillHem, ordnaBilder, publicera, raderaAnmalan, raderaBild, raderaHem, sparaBild, sparaHem, sparaPunkt, sparaVisning,
   svaraOmSaknat, sattAnmalningsstatus, taBortVisning, type Anmalningsstatus, type Svar,
@@ -13,6 +14,9 @@ import { FALT, RUM, lasFalt, lasVisning, type Formular, type Hemfalt } from '@/l
 import { svenskTid } from '@/lib/tid.ts'
 import { kravMaklareApi } from '@/lib/vakt.ts'
 import { visaAndringen } from '@/lib/visa-andringen.ts'
+
+/** Hämtningen fortsätter efter svaret och kan ta flera minuter. */
+export const maxDuration = 600
 
 type Data = Record<string, unknown>
 
@@ -130,7 +134,7 @@ export async function POST(req: Request) {
     if (svar.ok) visaAndringen()
     return svar
   } catch (orsak) {
-    console.error('Mäklarens ändring gick inte att spara', orsak)
+    larma('Mäklarens ändring gick inte att spara', orsak)
     return svara({ fel: 'Det gick inte att spara just nu.' }, 503)
   }
 }

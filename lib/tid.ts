@@ -16,13 +16,16 @@ const skrivDag = (dag: string) => {
   const [, manad, nr] = dag.split('-').map(Number)
   return `${nr} ${MANADER[manad! - 1]}`
 }
+/** "2026-12-25" blir "25 december" */
+export const kortdag = skrivDag
+/** "2026-12-25" blir "fredag 25 december" */
+export const dagtext = (dag: string) => `${DAGAR[new Date(`${dag}T12:00:00Z`).getUTCDay()]} ${skrivDag(dag)}`
 const punkt = (kl: string) => kl.replace(':', '.')
 
 /** "torsdag 14 januari kl. 17.00 till 17.30" */
 export function tid(v: Pick<Visning, 'start' | 'slut'>) {
   const start = svenskTid(v.start)
-  const veckodag = DAGAR[new Date(`${start.dag}T12:00:00Z`).getUTCDay()]
-  return `${veckodag} ${skrivDag(start.dag)} kl. ${punkt(start.kl)} till ${punkt(svenskTid(v.slut).kl)}`
+  return `${dagtext(start.dag)} kl. ${punkt(start.kl)} till ${punkt(svenskTid(v.slut).kl)}`
 }
 
 /** "14 januari kl. 17.00" */
