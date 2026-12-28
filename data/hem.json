@@ -436,7 +436,7 @@
       "ordning": 11,
       "kallordning": 7,
       "visa_kalkyl": true,
-      "bildnotis": "Bilden är en AI-bearbetad illustration av området, inte av lägenheten.",
+      "bildnotis": "Bilden visar området, inte lägenheten.",
       "egenskaper": [
         "Balkong",
         "Högt upp",
@@ -444,11 +444,11 @@
       ],
       "bilder": [
         {
-          "fil": "/bilder/hem/taby-park-hogst-upp/1.webp",
+          "fil": "/bilder/hem/taby-park-hogst-upp/omradet.webp",
           "typ": "foto",
-          "alt": "Illustration av centrala Täby Park i skymning med blommande körsbärsträd",
-          "bredd": 723,
-          "hojd": 478
+          "alt": "Utsikt över gator och hus i Täby Park",
+          "bredd": 1600,
+          "hojd": 1067
         }
       ]
     },

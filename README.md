@@ -237,16 +237,15 @@ som redan finns med `CHROMIUM_PATH=/sökväg/till/chromium`.
 - **Anmälningar.** Sätt `ANMALAN_TILL` till Markus adress först när Markus har sagt ja.
 - **Mejl om nya hem.** Sätt `SKICKA_BEVAKNINGAR=ja` först när Mäklarringen har godkänt utskicken. Tills
   dess står det på Mitt konto att utskicken inte är i gång.
-- **Integritet.** `/integritet` är ett utkast. Mäklarringen ska godkänna texten, tiderna i `lib/gallring.ts` och
-  texten vid formuläret innan formulären tar emot riktiga uppgifter. Fyll sedan i det som är "Ej angivet" och ta bort
-  rutan om utkast i `app/integritet/page.tsx`.
+- **Integritet.** Texten på `/integritet` och tiderna i `lib/gallring.ts` är godkända. Innan formulären tar emot riktiga
+  uppgifter behöver det som är "Ej angivet" fyllas i: vem som är personuppgiftsansvarig, vilka företag som hjälper till
+  att driva sidan och hur länge inloggningstjänsten och felrapporterna sparar sitt.
 - **Fel.** Skapa projektet i Sentry med lagring i EU, sätt `SENTRY_DSN` och slå på mejl vid nya fel. Anropa sedan
   `/api/halsa` med en databas som är nere, i testmiljön, och se att mejlet kommer fram.
 - **Säkerhetskopior.** Bestäm vem som kör `npm run kopia`, hur ofta och var kopiorna förvaras. Prova att återställa en
   till ett tomt projekt innan sidan öppnas.
 - Reglerna för amortering och ränteavdrag i `lib/kalkyl.ts` är kontrollerade i december 2026 mot lagen
   (2026:226) och Skatteverket. Kontrollera dem igen när de ändras.
-- Startbilden och bilden till "Högst upp i Täby Park" är AI-bearbetade efter ett foto av
-  Wafflelover2025 på Wikimedia Commons, CC BY-SA 4.0. Källan måste stå kvar så länge bilderna används.
-  Byt dem mot riktiga foton före lansering.
+- Startbilden och bilden till "Högst upp i Täby Park" är foton från annonserna för Boulevarden 21. Mäklarringens egen
+  bild till "Högst upp i Täby Park" är AI-bearbetad och används inte.
 - Hem som inte annonseras läggs in av Markus, ett i taget, när säljaren har sagt ja.

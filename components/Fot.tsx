@@ -35,20 +35,7 @@ export function Fot({ kontrollerad }: { kontrollerad: string | null }) {
       </ul>
       <small>
         Objekt och bilder kommer från Mäklarringen och Markus Lindhé.{kontrollerad && ` Uppgifterna från Mäklarringen kontrollerades ${datum(kontrollerad)}.`} Pris
-        och tillgänglighet kan ha ändrats, så se alltid originalannonsen. Bilden högst upp på startsidan och bilden till
-        ”Högst upp i Täby Park” är AI-bearbetade efter{' '}
-        <a
-          href="https://commons.wikimedia.org/wiki/File:Centrala_T%C3%A4by_Park,_fotat_i_juni_2025.jpg"
-          target="_blank"
-          rel="noopener"
-        >
-          ett foto av Wafflelover2025
-        </a>{' '}
-        på Wikimedia Commons och får användas enligt{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">
-          CC BY-SA 4.0
-        </a>
-        .
+        och tillgänglighet kan ha ändrats, så se alltid originalannonsen.
       </small>
     </footer>
   )

@@ -1,11 +1,10 @@
 import { baraDator, expect, ga, medMinne, minnet, test } from './stod.ts'
 
-test('integritetssidan säger vad som sparas, varför och hur länge, och är märkt som utkast', async ({ page }) => {
+test('integritetssidan säger vad som sparas, varför och hur länge', async ({ page }) => {
   await ga(page, '/')
   await page.getByRole('contentinfo').getByRole('link', { name: 'Så hanteras dina uppgifter' }).click()
   await expect(page).toHaveURL('/integritet')
   await expect(page.getByRole('heading', { level: 1, name: 'Så hanteras dina uppgifter' })).toBeVisible()
-  await expect(page.getByText('Det här är ett utkast')).toBeVisible()
   for (const [rubrik, tid] of [
     ['Meddelanden till Markus', '12 månader efter att Markus har markerat det som klart'],
     ['Konto och det du sparar', '24 månader efter att kontot senast användes'],
@@ -15,6 +14,7 @@ test('integritetssidan säger vad som sparas, varför och hur länge, och är m�
   ] as const) {
     await expect(page.getByRole('region', { name: rubrik, exact: true })).toContainText(tid)
   }
+  await expect(page.getByText('Det här är ett utkast')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Konto och det du sparar' })).toContainText('namn')
   await expect(page.getByRole('region', { name: 'Skydd mot skräppost' })).toContainText('mejladress')
   await expect(page.getByRole('region', { name: 'I din webbläsare' })).toContainText('Är du inloggad')

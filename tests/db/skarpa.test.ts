@@ -22,8 +22,8 @@ beforeEach(async () => {
 })
 
 const HEM = 'boulevarden-46'
-/** Alla bilder i datafilen utom illustrationen. De som inte byts räknas som kvar. */
-const SMA = 77
+/** Alla bilder i datafilen. De som inte byts räknas som kvar. */
+const SMA = 78
 const med = <T>(arbete: (k: Client) => Promise<T>) => arbete(db)
 const bilderna = async (slug = HEM) =>
   (await db.query('select i.* from listing_images i join listings l on l.id = i.listing_id where l.slug = $1 order by typ, ordning', [slug])).rows
@@ -72,9 +72,11 @@ test('en planritning med utpekade foton byts inte, för då skulle punkterna ham
   assert.equal(efter[0].plan_x, '20.0')
 })
 
-test('illustrationen av Täby Park byts inte, eftersom källan den kräver hör till den filen', async () => {
+test('fotot av området byts inte mot AI-bilden som Mäklarringen visar för samma hem', async () => {
   const hem = await kallan('taby-park-hogst-upp')
-  assert.deepEqual(await kor([hem]), { bytta: 0, kvar: SMA })
+  const kvallsbild = async () =>
+    sharp({ create: { width: 1536, height: 1024, channels: 3, background: '#b4552a' } }).composite([{ input: Buffer.from('<svg width="1536" height="500"><rect width="1536" height="500" fill="#2a1a30"/></svg>'), left: 0, top: 524 }]).jpeg().toBuffer()
+  assert.deepEqual(await kor([hem], { original: kvallsbild }), { bytta: 0, kvar: SMA })
   assert.deepEqual(lagrade, [])
 })
 

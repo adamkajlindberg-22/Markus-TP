@@ -1,4 +1,3 @@
-import { ILLUSTRATION } from './bildkalla.ts'
 import { forminska } from './forminska.ts'
 import type { Koppling } from './hem-sql.ts'
 import type { Kallhem } from './hamtning.ts'
@@ -25,7 +24,7 @@ const SMA_SQL = `
   select i.id, l.id as hem, l.kall_id, i.typ, i.fil, i.bredd,
     i.typ = 'planritning' and exists (select from listing_images f where f.listing_id = l.id and f.plan_x is not null) as punkter
   from listing_images i join listings l on l.id = i.listing_id
-  where l.kall_id is not null and i.fil like '/bilder/hem/%' and i.fil <> $1
+  where l.kall_id is not null and i.fil like '/bilder/hem/%'
   order by l.ordning, i.typ, i.ordning`
 
 /**
@@ -33,7 +32,7 @@ const SMA_SQL = `
  * Ett hem i taget: går något fel är de hem som redan är klara klara, och kommandot kan köras igen.
  */
 export async function bytTillSkarpa(med: Med, kalla: Skarpkalla): Promise<{ bytta: number; kvar: number }> {
-  const sma: Rad[] = await med(async (db) => (await db.query(SMA_SQL, [ILLUSTRATION])).rows)
+  const sma: Rad[] = await med(async (db) => (await db.query(SMA_SQL)).rows)
   const svar = { bytta: 0, kvar: 0 }
   for (const h of sma.length ? await kalla.hamta() : []) {
     const mina = sma.filter((b) => b.kall_id === h.kallId)

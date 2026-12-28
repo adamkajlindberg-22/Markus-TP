@@ -38,13 +38,11 @@ export default function Integritet() {
     <div className="pg integritet">
       <h1>Så hanteras dina uppgifter</h1>
       <p>Här står vad sidan sparar om dig, varför och hur länge. När tiden har gått raderas uppgifterna av sig själva.</p>
-      {/* Ta bort rutan och fyll i det som är Ej angivet när Mäklarringen har godkänt texten. */}
-      <div className="priv" role="note">
-        <p>
-          <b>Det här är ett utkast.</b> Mäklarringen har inte godkänt texten eller tiderna än.
-          {TESTVERSION && ' Testversionen har ingen server, så där stannar allt i din webbläsare.'}
-        </p>
-      </div>
+      {TESTVERSION && (
+        <div className="priv" role="note">
+          <p>Testversionen har ingen server, så här stannar allt i din webbläsare.</p>
+        </div>
+      )}
 
       <Del
         id="meddelanden"

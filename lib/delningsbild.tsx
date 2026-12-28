@@ -10,12 +10,12 @@ export const STORLEK = { width: 1200, height: 630 }
 const FOTO = { x: 650, y: 70, bredd: 550, hojd: 490 }
 const BANOR = [4, 3, 2, 1]
 
-type Innehall = { rubrik: string; rader: string[]; bild: Bild | null; bildtext?: string }
+type Innehall = { rubrik: string; rader: string[]; bild: Bild | null }
 
 const typsnitt = (fil: string) => readFile(join(process.cwd(), 'app/typsnitt', fil))
 
 /** Bilden som syns när en länk delas, till exempel i ett sms. Den har samma kurva som startsidan. */
-export async function delningsbild({ rubrik, rader, bild, bildtext }: Innehall) {
+export async function delningsbild({ rubrik, rader, bild }: Innehall) {
   const [hedvig, hanken, foto] = await Promise.all([
     typsnitt('hedvig-letters-serif.woff'),
     typsnitt('hanken-grotesk-600.woff'),
@@ -63,7 +63,6 @@ export async function delningsbild({ rubrik, rader, bild, bildtext }: Innehall) 
         </div>
         <div style={{ marginTop: 'auto', fontSize: 26 }}>Markus Lindhé, Mäklarringen Täby</div>
       </div>
-      {bildtext && <div style={{ position: 'absolute', right: 24, bottom: 14, fontSize: 17, color: '#f0dfe5' }}>{bildtext}</div>}
     </div>,
     {
       ...STORLEK,

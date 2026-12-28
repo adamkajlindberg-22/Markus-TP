@@ -15,11 +15,12 @@ export const metadata: Metadata = { alternates: { canonical: '/' } }
 const URVAL = 7
 
 const startbild = getImageProps({
-  src: '/bilder/taby-park-skymning.webp',
-  alt: 'Illustration av centrala Täby Park i skymning med blommande körsbärsträd',
-  width: 1126,
-  height: 619,
-  sizes: '(max-width: 760px) 190vw, 75vw',
+  src: '/bilder/taby-park.webp',
+  alt: 'Grön innergård med pergola mellan husen i Täby Park',
+  width: 1600,
+  height: 1214,
+  // Bilden fyller höjden på kurvan, så den är bredare än vad som syns.
+  sizes: '(max-width: 760px) 140vw, (max-width: 1200px) 76vw, 55vw',
   loading: 'eager',
   fetchPriority: 'high',
 }).props
@@ -50,18 +51,18 @@ export default async function Startsida() {
             <i key={n} style={{ '--n': n } as React.CSSProperties} />
           ))}
           <picture>
-            {/* Stående mobiler visar bara mitten av bilden. Beskärningen ger samma utsnitt på halva storleken. */}
+            {/* Stående mobiler visar bara mitten av bilden. Beskärningen ger samma utsnitt i en mindre fil. */}
             <source
               media="(max-width: 760px) and (max-aspect-ratio: 7/10)"
-              srcSet={`${BAS}/bilder/taby-park-skymning-mobil.webp`}
-              width={619}
-              height={619}
+              srcSet={`${BAS}/bilder/taby-park-mobil.webp`}
+              width={640}
+              height={640}
             />
             <img {...startbild} />
           </picture>
         </div>
         <p className="credit" style={{ margin: 0, fontSize: 13 }}>
-          AI-bearbetad illustration efter ett foto av Täby Park
+          Innergården vid Boulevarden 21 i Täby Park
         </p>
       </section>
 

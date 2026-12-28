@@ -12,7 +12,7 @@ test('startsidan hämtar bara det mobilen behöver för första vyn', async ({ p
   })
   await page.goto('/', { waitUntil: 'networkidle' })
 
-  const start = [...hamtat].filter(([adress]) => adress.includes('taby-park-skymning')).map(([, vikt]) => vikt)
+  const start = [...hamtat].filter(([adress]) => adress.includes('/bilder/taby-park')).map(([, vikt]) => vikt)
   expect(start).toHaveLength(1)
   expect(start[0]).toBeLessThan(80_000)
   expect([...hamtat.keys()].filter((adress) => adress.includes('kvarteret.svg'))).toEqual([])
