@@ -138,3 +138,23 @@ test('en delad länk får rubrik och bild', async ({ page }) => {
   expect(svar.status()).toBe(200)
   expect(svar.headers()['content-type']).toBe('image/png')
 })
+
+test('fotona är skarpa på hemmets sida men små i listan', async ({ page }) => {
+  const matt = (nummer: number) =>
+    page.locator('main img').nth(nummer).evaluate(async (b: HTMLImageElement) => {
+      b.scrollIntoView()
+      await b.decode()
+      const { width } = await createImageBitmap(await (await fetch(b.currentSrc)).blob())
+      return { fil: width, visas: b.clientWidth }
+    })
+  await oppna(page, 'hem/stationsvagen-12/')
+  const stor = await matt(0)
+  expect(stor.fil).toBeGreaterThanOrEqual(stor.visas)
+  // Prototypens bilder var 720 pixlar breda.
+  if (stor.visas > 640) expect(stor.fil).toBeGreaterThan(1000)
+  await oppna(page, 'hem/')
+  // De två första korten är breda på dator, så det tredje mäts.
+  const kort = await matt(2)
+  expect(kort.fil).toBeGreaterThanOrEqual(kort.visas)
+  expect(kort.fil).toBeLessThanOrEqual(640)
+})

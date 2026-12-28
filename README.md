@@ -106,8 +106,8 @@ npm run bilder:skarpa
 
 Byter startuppgifternas små bilder mot samma bilder i original hos Mäklarringen. De känns igen på innehållet
 (`lib/skarpa.ts`), förminskas till högst 2000 punkter och läggs i bildlagringen. Bilder som inte går att para ihop
-säkert ligger kvar som de är. De stora bilderna får inte läggas i git eller i testversionen förrän Mäklarringen har
-sagt ja.
+säkert ligger kvar som de är. De stora bilderna är godkända för sidan. De läggs inte på arbetsgrenen,
+men testversionen får egna kopior.
 
 ## Säkerhetskopior
 
@@ -145,6 +145,9 @@ Transaction pooler för kopior. Sätt `KOPIA_DATABAS` till adressen under Sessio
 provar den. Kopian klarar sig utan server, så där går det inte att logga in eller skicka formulär, och `/admin`
 finns inte med. Varje sida är märkt "Testversion" och ber sökmotorerna att inte ta med den. Hemmen kommer från
 `data/hem.json`, aldrig från den lokala databasen. Databasen måste vara igång när kopian byggs.
+
+De skarpa bilderna hämtas från Mäklarringen vid varje bygge och sparas i tre bredder, eftersom GitHub Pages inte kan
+förminska bilder. Webbläsaren väljer själv den som räcker (`lib/testversion-bild.ts`).
 
 Sidan hamnar på `https://adamkajlindberg-22.github.io/Markus-TP/`. Ska den ligga någon annanstans anges adressen
 sist: `npm run testversion -- https://exempel.se/mapp`.

@@ -1,11 +1,16 @@
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { appendFile, cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
+import { lasHemmen, lasKallbild } from '../lib/maklarringen.ts'
+import { bytTillSkarpa } from '../lib/skarpa-sql.ts'
+import { BREDDER, medBredd, SKARPA } from '../lib/testversion-bild.ts'
 import { fyllMedHem, tillfalligDatabas } from '../tests/db/stod.ts'
 
 /**
  * Bygger testversionen till mappen testversion/. Hemmen kommer från data/hem.json via en tillfällig databas,
- * så det som någon har ändrat eller skrivit lokalt följer aldrig med.
+ * så det som någon har ändrat eller skrivit lokalt följer aldrig med. De skarpa bilderna hämtas från Mäklarringen.
  */
 const [adress = 'https://adamkajlindberg-22.github.io/Markus-TP'] = process.argv.slice(2)
 const rot = fileURLToPath(new URL('../', import.meta.url))
@@ -24,9 +29,34 @@ for (const namn of ['app', 'components', 'lib', 'public', 'next.config.ts', 'tsc
 for (const namn of UTAN) await rm(kopia + namn, { recursive: true })
 for (const namn of DELNINGSBILDER) await appendFile(kopia + namn, "\nexport const dynamic = 'force-static'\n")
 
+/** Sparar bilden i alla bredder. Namnet följer av innehållet, så en oförändrad bild blir samma fil nästa gång. */
+async function sparaSkarp(data: Buffer) {
+  const fil = `${SKARPA}${createHash('sha256').update(data).digest('hex').slice(0, 16)}.webp`
+  for (const bredd of BREDDER) {
+    await sharp(data).resize({ width: bredd, withoutEnlargement: true }).webp({ quality: 80 }).toFile(`${kopia}public${medBredd(fil, bredd)}`)
+  }
+  // Delningsbilderna ritas från filen utan bredd.
+  await cp(`${kopia}public${medBredd(fil, 1080)}`, `${kopia}public${fil}`)
+  return fil
+}
+
 const { db, stang } = await tillfalligDatabas('testversion')
 try {
   await fyllMedHem(db)
+  await mkdir(`${kopia}public${SKARPA}`)
+  const { bytta, kvar } = await bytTillSkarpa((arbete) => arbete(db), {
+    hamta: lasHemmen,
+    original: lasKallbild,
+    las: (fil) => readFile(`${kopia}public${fil}`),
+    spara: (_, data) => sparaSkarp(data),
+    taBort: async () => {},
+  })
+  // Stora bilder som redan ligger i projektet behöver också mindre storlekar.
+  const { rows } = await db.query('select id, fil from listing_images where bredd > 1080 and not starts_with(fil, $1)', [SKARPA])
+  for (const { id, fil } of rows) {
+    await db.query('update listing_images set fil = $2 where id = $1', [id, await sparaSkarp(await readFile(`${kopia}public${fil}`))])
+  }
+  console.log(`Skarpa bilder: ${bytta + rows.length}. Små bilder som är kvar: ${kvar - rows.length}.`)
   const { host, port, user, database } = db
   const { status } = spawnSync(process.execPath, [`${rot}node_modules/next/dist/bin/next`, 'build'], {
     cwd: kopia,
